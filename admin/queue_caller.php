@@ -1,7 +1,8 @@
 <?php
 // admin/queue_caller.php - Digital Queue Calling Desk
-$pageTitle = 'Queue Calling Desk';
-require_once __DIR__ . '/layout_header.php';
+require_once __DIR__ . '/../config/helpers.php';
+require_login(['admin', 'staff']);
+$user = current_user();
 
 // Determine active office for this desk
 $allOffices = $pdo->query("SELECT * FROM offices WHERE is_active = 1 ORDER BY id ASC")->fetchAll();
@@ -67,8 +68,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     } else {
         set_flash('info', 'There are no students waiting in line for ' . htmlspecialchars($office['office_name']) . '.');
     }
-    header('Location: ' . base_url('admin/queue_caller.php?office_id=' . $activeOfficeId));
-    exit;
+    redirect(base_url('admin/queue_caller.php?office_id=' . $activeOfficeId));
 }
 
 // Action 2: Serve Specific Ticket Directly
@@ -94,28 +94,51 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             set_flash('success', 'Now serving ' . $target['ticket_number'] . '!');
         }
     }
-    header('Location: ' . base_url('admin/queue_caller.php?office_id=' . $activeOfficeId));
-    exit;
+    redirect(base_url('admin/queue_caller.php?office_id=' . $activeOfficeId));
 }
 
 // Action 3: Mark Current Ticket as Completed
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'mark_completed') {
     $ticketId = (int)($_POST['ticket_id'] ?? 0);
+    $tStmt = $pdo->prepare("SELECT student_id, ticket_number FROM queue_tickets WHERE id = ?");
+    $tStmt->execute([$ticketId]);
+    $tRow = $tStmt->fetch();
+
     $pdo->prepare("UPDATE queue_tickets SET status = 'Completed', completed_at = NOW() WHERE id = ? AND office_id = ?")
         ->execute([$ticketId, $activeOfficeId]);
+
+    if ($tRow) {
+        $pdo->prepare("INSERT INTO notifications (user_id, title, message, type) VALUES (?, ?, ?, 'queue')")
+            ->execute([
+                $tRow['student_id'],
+                'Transaction Completed: ' . $tRow['ticket_number'],
+                'Your transaction for ticket ' . $tRow['ticket_number'] . ' has been completed at ' . $office['office_name'] . '. Thank you!'
+            ]);
+    }
     set_flash('success', 'Ticket marked as Completed.');
-    header('Location: ' . base_url('admin/queue_caller.php?office_id=' . $activeOfficeId));
-    exit;
+    redirect(base_url('admin/queue_caller.php?office_id=' . $activeOfficeId));
 }
 
 // Action 4: Mark as Cancelled / No-Show
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'mark_cancelled') {
     $ticketId = (int)($_POST['ticket_id'] ?? 0);
+    $tStmt = $pdo->prepare("SELECT student_id, ticket_number FROM queue_tickets WHERE id = ?");
+    $tStmt->execute([$ticketId]);
+    $tRow = $tStmt->fetch();
+
     $pdo->prepare("UPDATE queue_tickets SET status = 'Cancelled' WHERE id = ? AND office_id = ?")
         ->execute([$ticketId, $activeOfficeId]);
+
+    if ($tRow) {
+        $pdo->prepare("INSERT INTO notifications (user_id, title, message, type) VALUES (?, ?, ?, 'queue')")
+            ->execute([
+                $tRow['student_id'],
+                'Ticket Cancelled: ' . $tRow['ticket_number'],
+                'Your ticket was marked as cancelled/no-show at ' . $office['office_name'] . '.'
+            ]);
+    }
     set_flash('warning', 'Ticket marked as Cancelled (No-show).');
-    header('Location: ' . base_url('admin/queue_caller.php?office_id=' . $activeOfficeId));
-    exit;
+    redirect(base_url('admin/queue_caller.php?office_id=' . $activeOfficeId));
 }
 
 // ==========================================
@@ -157,18 +180,32 @@ $completedStmt = $pdo->prepare("
 ");
 $completedStmt->execute([$activeOfficeId]);
 $completedList = $completedStmt->fetchAll();
+
+$pageTitle = 'Queue Calling Desk';
+require_once __DIR__ . '/layout_header.php';
 ?>
 
 <!-- Desk Header & Office Selector -->
 <div class="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-  <div>
-    <h1 class="text-2xl font-black text-slate-800">
-      <?= htmlspecialchars($office['office_name']) ?> — Calling Desk
-    </h1>
-    <p class="text-xs text-slate-500">
-      <i class="fa-solid fa-location-dot mr-1 text-slate-400"></i> <?= htmlspecialchars($office['location']) ?> 
-      • Prefix: <strong class="text-ctu-blue"><?= htmlspecialchars($office['counter_prefix']) ?></strong>
-    </p>
+  <div class="flex items-center space-x-3">
+    <?php if ($office['office_code'] === 'SAO'): ?>
+      <img src="<?= base_url('assets/images/sao_logo.png') ?>" alt="SAO Logo" class="h-12 w-12 object-contain bg-white rounded-xl p-1 shadow border border-slate-200">
+    <?php elseif ($office['office_code'] === 'CLN'): ?>
+      <img src="<?= base_url('assets/images/clinic_logo.png') ?>" alt="Clinic Logo" class="h-12 w-12 object-contain bg-white rounded-xl p-1 shadow border border-slate-200">
+    <?php elseif ($office['office_code'] === 'SSG'): ?>
+      <img src="<?= base_url('assets/images/ssg_logo.png') ?>" alt="SSG Logo" class="h-12 w-12 object-contain bg-white rounded-xl p-1 shadow border border-slate-200">
+    <?php else: ?>
+      <img src="<?= base_url('assets/images/ctu_logo.png') ?>" alt="CTU Logo" class="h-12 w-12 object-contain bg-white rounded-xl p-1 shadow border border-slate-200">
+    <?php endif; ?>
+    <div>
+      <h1 class="text-2xl font-black text-slate-800">
+        <?= htmlspecialchars($office['office_name']) ?> — Calling Desk
+      </h1>
+      <p class="text-xs text-slate-500">
+        <i class="fa-solid fa-location-dot mr-1 text-slate-400"></i> <?= htmlspecialchars($office['location']) ?> 
+        • Prefix: <strong class="text-ctu-blue"><?= htmlspecialchars($office['counter_prefix']) ?></strong>
+      </p>
+    </div>
   </div>
 
   <?php if ($user['role'] === 'admin'): ?>
@@ -197,6 +234,24 @@ $completedList = $completedStmt->fetchAll();
         <span class="w-2 h-2 rounded-full bg-amber-500 mr-2 animate-ping"></span>
         NOW SERVING AT COUNTER
       </span>
+
+      <?php if ($office['office_code'] === 'SAO'): ?>
+        <div class="mb-4 flex justify-center">
+          <img src="<?= base_url('assets/images/sao_logo.png') ?>" alt="SAO Logo" class="h-9 object-contain">
+        </div>
+      <?php elseif ($office['office_code'] === 'CLN'): ?>
+        <div class="mb-4 flex justify-center">
+          <img src="<?= base_url('assets/images/clinic_logo.png') ?>" alt="Clinic Logo" class="h-9 object-contain">
+        </div>
+      <?php elseif ($office['office_code'] === 'SSG'): ?>
+        <div class="mb-4 flex justify-center">
+          <img src="<?= base_url('assets/images/ssg_logo.png') ?>" alt="SSG Logo" class="h-9 object-contain">
+        </div>
+      <?php else: ?>
+        <div class="mb-4 flex justify-center">
+          <img src="<?= base_url('assets/images/ctu_logo.png') ?>" alt="CTU Logo" class="h-9 object-contain">
+        </div>
+      <?php endif; ?>
 
       <?php if ($currentServing): ?>
         <!-- Big Ticket Display -->

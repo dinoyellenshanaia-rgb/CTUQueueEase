@@ -42,16 +42,35 @@ $recentTickets = $recentStmt->fetchAll();
 
 <!-- Welcome Banner -->
 <div class="bg-slate-900 rounded-2xl p-6 sm:p-7 text-white shadow-xl mb-8 border-b-4 border-amber-500 flex flex-col md:flex-row md:items-center justify-between gap-4">
-  <div>
-    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-white/10 text-amber-400 border border-white/20 mb-3">
-      <i class="fa-solid fa-calendar-day mr-1.5"></i> <?= date('l, F j, Y') ?>
-    </span>
-    <h1 class="text-2xl sm:text-3xl font-black tracking-tight">
-      <?= htmlspecialchars($assignedOfficeName) ?> Desk
-    </h1>
-    <p class="text-slate-300 text-xs sm:text-sm mt-1">
-      Operator: <span class="font-bold text-white"><?= htmlspecialchars($user['full_name']) ?></span> • Monitor traffic, advance numbers, and process student applications.
-    </p>
+  <div class="flex items-center space-x-4">
+    <?php if ($user['office_id'] == 1 || stripos($assignedOfficeName, 'Student Affairs') !== false): ?>
+      <div class="w-14 h-14 bg-white rounded-2xl p-1 shadow flex items-center justify-center flex-shrink-0">
+        <img src="../assets/images/sao_logo.png" alt="SAO" class="max-h-full max-w-full object-contain">
+      </div>
+    <?php elseif ($user['office_id'] == 3 || stripos($assignedOfficeName, 'Clinic') !== false): ?>
+      <div class="w-14 h-14 bg-white rounded-2xl p-1 shadow flex items-center justify-center flex-shrink-0">
+        <img src="../assets/images/clinic_logo.png" alt="Clinic" class="max-h-full max-w-full object-contain">
+      </div>
+    <?php elseif ($user['office_id'] == 6 || stripos($assignedOfficeName, 'Supreme Student Government') !== false || stripos($assignedOfficeName, 'SSG') !== false): ?>
+      <div class="w-14 h-14 bg-white rounded-2xl p-1 shadow flex items-center justify-center flex-shrink-0">
+        <img src="../assets/images/ssg_logo.png" alt="SSG" class="max-h-full max-w-full object-contain">
+      </div>
+    <?php else: ?>
+      <div class="w-14 h-14 bg-white rounded-2xl p-1 shadow flex items-center justify-center flex-shrink-0">
+        <img src="<?= base_url('assets/images/ctu_logo.png') ?>" alt="CTU Seal" class="max-h-full max-w-full object-contain">
+      </div>
+    <?php endif; ?>
+    <div>
+      <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-white/10 text-amber-400 border border-white/20 mb-3">
+        <i class="fa-solid fa-calendar-day mr-1.5"></i> <?= date('l, F j, Y') ?>
+      </span>
+      <h1 class="text-2xl sm:text-3xl font-black tracking-tight">
+        <?= htmlspecialchars($assignedOfficeName) ?> Desk
+      </h1>
+      <p class="text-slate-300 text-xs sm:text-sm mt-1">
+        Operator: <span class="font-bold text-white"><?= htmlspecialchars($user['full_name']) ?></span> • Monitor traffic, advance numbers, and process student applications.
+      </p>
+    </div>
   </div>
   <div class="flex items-center gap-3">
     <a href="queue_caller.php" class="inline-flex items-center px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-amber-500 hover:bg-amber-600 text-slate-950 shadow-md transition">
@@ -126,8 +145,21 @@ $recentTickets = $recentStmt->fetchAll();
         <?php foreach ($offices as $off): ?>
           <tr class="hover:bg-slate-50 transition">
             <td class="py-3.5 px-5 whitespace-nowrap">
-              <span class="font-bold text-slate-800"><?= htmlspecialchars($off['office_name']) ?></span>
-              <span class="ml-1.5 px-2 py-0.5 bg-slate-100 text-slate-600 font-mono font-bold rounded text-[10px]"><?= htmlspecialchars($off['office_code']) ?></span>
+              <div class="flex items-center space-x-2">
+                <?php if ($off['office_code'] === 'SAO'): ?>
+                  <img src="../assets/images/sao_logo.png" alt="SAO" class="h-6 w-auto object-contain">
+                <?php elseif ($off['office_code'] === 'CLN'): ?>
+                  <img src="../assets/images/clinic_logo.png" alt="Clinic" class="h-6 w-auto object-contain">
+                <?php elseif ($off['office_code'] === 'SSG'): ?>
+                  <img src="../assets/images/ssg_logo.png" alt="SSG" class="h-6 w-auto object-contain">
+                <?php else: ?>
+                  <img src="<?= base_url('assets/images/ctu_logo.png') ?>" alt="CTU" class="h-6 w-auto object-contain">
+                <?php endif; ?>
+                <div>
+                  <span class="font-bold text-slate-800"><?= htmlspecialchars($off['office_name']) ?></span>
+                  <span class="ml-1.5 px-2 py-0.5 bg-slate-100 text-slate-600 font-mono font-bold rounded text-[10px]"><?= htmlspecialchars($off['office_code']) ?></span>
+                </div>
+              </div>
             </td>
             <td class="py-3.5 px-4 text-slate-500 text-[11px] whitespace-nowrap">
               <?= htmlspecialchars($off['location']) ?>

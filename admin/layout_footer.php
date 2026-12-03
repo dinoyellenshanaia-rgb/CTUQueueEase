@@ -28,6 +28,26 @@
 
     if (closeBtn) closeBtn.addEventListener('click', closeSidebar);
     if (overlay) overlay.addEventListener('click', closeSidebar);
+
+    async function pollAdminChatUnread() {
+      try {
+        const res = await fetch('../api/chat.php?action=unread_count');
+        const data = await res.json();
+        if (data.status === 'success') {
+          const el = document.getElementById('adminChatUnread');
+          if (!el) return;
+          const count = parseInt(data.unread || 0, 10);
+          if (count > 0) {
+            el.textContent = count;
+            el.classList.remove('hidden');
+          } else {
+            el.classList.add('hidden');
+          }
+        }
+      } catch (e) {}
+    }
+    pollAdminChatUnread();
+    setInterval(pollAdminChatUnread, 5000);
   </script>
 </body>
 </html>

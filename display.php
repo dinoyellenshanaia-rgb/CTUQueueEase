@@ -1,6 +1,6 @@
 <?php
 // display.php - Public TV / Kiosk Live Queue Monitor Screen
-require_once __DIR__ . '/config/database.php';
+require_once __DIR__ . '/config/helpers.php';
 
 $stmt = $pdo->query("
     SELECT 
@@ -24,7 +24,7 @@ $offices = $stmt->fetchAll();
   <title>Live Queue Board - CTU Daanbantayan Campus</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="<?= base_url('assets/css/style.css') ?>">
   <script>
     tailwind.config = {
       theme: {
@@ -46,8 +46,8 @@ $offices = $stmt->fetchAll();
   <!-- Header -->
   <header class="bg-slate-900 border-b-4 border-amber-500 px-6 sm:px-10 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-2xl">
     <div class="flex items-center space-x-4">
-      <div class="w-14 h-14 bg-white rounded-2xl flex items-center justify-center text-ctu-blue text-2xl font-black shadow-lg">
-        <i class="fa-solid fa-graduation-cap"></i>
+      <div class="w-14 h-14 bg-white rounded-2xl flex items-center justify-center p-1 shadow-lg">
+        <img src="<?= base_url('assets/images/ctu_logo.png') ?>" alt="CTU Seal" class="max-h-full max-w-full object-contain">
       </div>
       <div>
         <h1 class="text-xl sm:text-2xl font-black tracking-tight text-white flex items-center">
@@ -82,12 +82,23 @@ $offices = $stmt->fetchAll();
           
           <!-- Office Header -->
           <div class="flex items-start justify-between mb-4">
-            <div>
-              <span class="px-2.5 py-1 bg-amber-400/20 text-amber-300 font-mono font-black text-xs rounded-lg border border-amber-400/30">
-                <?= htmlspecialchars($off['office_code']) ?>
-              </span>
-              <h2 class="text-lg font-bold text-white mt-2 leading-tight"><?= htmlspecialchars($off['office_name']) ?></h2>
-              <p class="text-xs text-slate-400 mt-0.5"><i class="fa-solid fa-location-dot mr-1 text-slate-500"></i> <?= htmlspecialchars($off['location']) ?></p>
+            <div class="flex items-start space-x-3">
+              <?php if ($off['office_code'] === 'SAO'): ?>
+                <img src="<?= base_url('assets/images/sao_logo.png') ?>" alt="SAO Logo" class="h-11 w-11 object-contain bg-white rounded-xl p-1 shadow border border-amber-400/40 flex-shrink-0">
+              <?php elseif ($off['office_code'] === 'CLN'): ?>
+                <img src="<?= base_url('assets/images/clinic_logo.png') ?>" alt="Clinic Logo" class="h-11 w-11 object-contain bg-white rounded-xl p-1 shadow border border-blue-400/40 flex-shrink-0">
+              <?php elseif ($off['office_code'] === 'SSG'): ?>
+                <img src="<?= base_url('assets/images/ssg_logo.png') ?>" alt="SSG Logo" class="h-11 w-11 object-contain bg-white rounded-xl p-1 shadow border border-amber-400/40 flex-shrink-0">
+              <?php else: ?>
+                <img src="<?= base_url('assets/images/ctu_logo.png') ?>" alt="CTU Seal" class="h-11 w-11 object-contain bg-white rounded-xl p-1 shadow border border-amber-400/40 flex-shrink-0">
+              <?php endif; ?>
+              <div>
+                <span class="px-2.5 py-1 bg-amber-400/20 text-amber-300 font-mono font-black text-xs rounded-lg border border-amber-400/30">
+                  <?= htmlspecialchars($off['office_code']) ?>
+                </span>
+                <h2 class="text-lg font-bold text-white mt-2 leading-tight"><?= htmlspecialchars($off['office_name']) ?></h2>
+                <p class="text-xs text-slate-400 mt-0.5"><i class="fa-solid fa-location-dot mr-1 text-slate-500"></i> <?= htmlspecialchars($off['location']) ?></p>
+              </div>
             </div>
             <div class="text-right">
               <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">In Line</span>
@@ -139,52 +150,73 @@ $offices = $stmt->fetchAll();
 
     // Sound alert generator using Web Audio API (no external MP3 file needed!)
     let soundEnabled = true;
+    let audioCtx = null;
+
+    function getAudioContext() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    // Auto-unlock audio context on first user click anywhere on screen
+    document.addEventListener('click', function unlockAudio() {
+      getAudioContext();
+    }, { once: false });
+
     function playChime() {
       if (!soundEnabled) return;
       try {
-        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const ctx = getAudioContext();
         
         // Note 1
-        const osc1 = audioCtx.createOscillator();
-        const gain1 = audioCtx.createGain();
+        const osc1 = ctx.createOscillator();
+        const gain1 = ctx.createGain();
         osc1.type = 'sine';
-        osc1.frequency.setValueAtTime(587.33, audioCtx.currentTime); // D5
-        gain1.gain.setValueAtTime(0.15, audioCtx.currentTime);
-        gain1.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.5);
+        osc1.frequency.setValueAtTime(587.33, ctx.currentTime); // D5
+        gain1.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain1.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
         osc1.connect(gain1);
-        gain1.connect(audioCtx.destination);
+        gain1.connect(ctx.destination);
         osc1.start();
-        osc1.stop(audioCtx.currentTime + 0.5);
+        osc1.stop(ctx.currentTime + 0.5);
 
         // Note 2 (Chime)
         setTimeout(() => {
-          const osc2 = audioCtx.createOscillator();
-          const gain2 = audioCtx.createGain();
+          if (!audioCtx) return;
+          const osc2 = ctx.createOscillator();
+          const gain2 = ctx.createGain();
           osc2.type = 'sine';
-          osc2.frequency.setValueAtTime(880, audioCtx.currentTime); // A5
-          gain2.gain.setValueAtTime(0.2, audioCtx.currentTime);
-          gain2.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.7);
+          osc2.frequency.setValueAtTime(880, ctx.currentTime); // A5
+          gain2.gain.setValueAtTime(0.2, ctx.currentTime);
+          gain2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.7);
           osc2.connect(gain2);
-          gain2.connect(audioCtx.destination);
+          gain2.connect(ctx.destination);
           osc2.start();
-          osc2.stop(audioCtx.currentTime + 0.7);
+          osc2.stop(ctx.currentTime + 0.7);
         }, 200);
       } catch (e) {
-        console.log('Audio autoplay policy:', e);
+        console.log('Audio error:', e);
       }
     }
 
     function toggleSound() {
       soundEnabled = !soundEnabled;
       const btn = document.getElementById('soundToggle');
-      const icon = document.getElementById('soundIcon');
       if (soundEnabled) {
+        getAudioContext();
         btn.innerHTML = '<i class="fa-solid fa-volume-high mr-2"></i> Sound Alerts: ON';
         btn.classList.replace('text-slate-400', 'text-amber-300');
         playChime();
       } else {
         btn.innerHTML = '<i class="fa-solid fa-volume-xmark mr-2"></i> Sound Alerts: OFF';
         btn.classList.replace('text-amber-300', 'text-slate-400');
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+        }
       }
     }
 
@@ -193,9 +225,10 @@ $offices = $stmt->fetchAll();
 
     function speakTicket(ticketNumber, officeName) {
       if (!soundEnabled || !('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
       const formatted = ticketNumber.replace('-', ' ').split('').join(' ');
       const utterance = new SpeechSynthesisUtterance(`Now serving ticket ${formatted} at ${officeName}`);
-      utterance.rate = 0.95;
+      utterance.rate = 0.92;
       utterance.pitch = 1.05;
       window.speechSynthesis.speak(utterance);
     }

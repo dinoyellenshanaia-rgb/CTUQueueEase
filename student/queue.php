@@ -1,7 +1,8 @@
 <?php
 // student/queue.php - Digital Queue Ticket Generation & Live Status
-$pageTitle = 'Digital Queue Management';
-require_once __DIR__ . '/layout_header.php';
+require_once __DIR__ . '/../config/helpers.php';
+require_login(['student']);
+$user = current_user();
 
 $selectedOfficeId = (int)($_GET['office_id'] ?? 0);
 
@@ -63,8 +64,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                 ]);
 
                 set_flash('success', 'Ticket ' . $ticketNumber . ' generated successfully! Monitor your status below.');
-                header('Location: ' . base_url('student/queue.php'));
-                exit;
+                redirect(base_url('student/queue.php'));
             }
         }
     }
@@ -79,12 +79,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     ");
     $cancelStmt->execute([$ticketId, $user['id']]);
     if ($cancelStmt->rowCount() > 0) {
+        $notif = $pdo->prepare("INSERT INTO notifications (user_id, title, message, type) VALUES (?, ?, ?, 'queue')");
+        $notif->execute([$user['id'], 'Queue Ticket Cancelled', 'Your queue ticket was cancelled. You can generate another ticket whenever ready.']);
         set_flash('success', 'Your queue ticket has been cancelled.');
     } else {
         set_flash('error', 'Unable to cancel ticket.');
     }
-    header('Location: ' . base_url('student/queue.php'));
-    exit;
+    redirect(base_url('student/queue.php'));
 }
 
 // Fetch all active offices
@@ -93,6 +94,9 @@ $offices = $pdo->query("SELECT * FROM offices WHERE is_active = 1 ORDER BY id AS
 // Fetch all services grouped by office for dynamic dropdown
 $servicesStmt = $pdo->query("SELECT id, office_id, service_name, estimated_minutes FROM services WHERE is_active = 1 ORDER BY service_name ASC");
 $servicesList = $servicesStmt->fetchAll();
+
+$pageTitle = 'Digital Queue Management';
+require_once __DIR__ . '/layout_header.php';
 
 // Fetch today's tickets for this student
 $myTicketsStmt = $pdo->prepare("
@@ -203,10 +207,23 @@ $myTickets = $myTicketsStmt->fetchAll();
             
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
               <div class="flex items-center space-x-4">
-                <div class="w-14 h-14 rounded-2xl <?= $ticket['status'] === 'Now Serving' ? 'bg-emerald-500 text-white font-black animate-pulse' : ($ticket['status'] === 'Waiting' ? 'bg-ctu-blue text-white' : 'bg-slate-200 text-slate-600') ?> flex flex-col items-center justify-center shadow">
-                  <span class="text-[9px] uppercase tracking-wider font-bold">Ticket</span>
-                  <span class="text-lg font-black leading-none"><?= htmlspecialchars($ticket['ticket_number']) ?></span>
-                </div>
+                <?php if ($ticket['office_code'] === 'SAO'): ?>
+                  <div class="w-14 h-14 rounded-2xl bg-white border-2 <?= $ticket['status'] === 'Now Serving' ? 'border-emerald-500 animate-pulse' : 'border-slate-200' ?> flex items-center justify-center shadow p-1 flex-shrink-0">
+                    <img src="<?= base_url('assets/images/sao_logo.png') ?>" alt="SAO" class="max-h-full max-w-full object-contain">
+                  </div>
+                <?php elseif ($ticket['office_code'] === 'CLN'): ?>
+                  <div class="w-14 h-14 rounded-2xl bg-white border-2 <?= $ticket['status'] === 'Now Serving' ? 'border-emerald-500 animate-pulse' : 'border-slate-200' ?> flex items-center justify-center shadow p-1 flex-shrink-0">
+                    <img src="<?= base_url('assets/images/clinic_logo.png') ?>" alt="Clinic" class="max-h-full max-w-full object-contain">
+                  </div>
+                <?php elseif ($ticket['office_code'] === 'SSG'): ?>
+                  <div class="w-14 h-14 rounded-2xl bg-white border-2 <?= $ticket['status'] === 'Now Serving' ? 'border-emerald-500 animate-pulse' : 'border-slate-200' ?> flex items-center justify-center shadow p-1 flex-shrink-0">
+                    <img src="<?= base_url('assets/images/ssg_logo.png') ?>" alt="SSG" class="max-h-full max-w-full object-contain">
+                  </div>
+                <?php else: ?>
+                  <div class="w-14 h-14 rounded-2xl bg-white border-2 <?= $ticket['status'] === 'Now Serving' ? 'border-emerald-500 animate-pulse' : 'border-slate-200' ?> flex items-center justify-center shadow p-1 flex-shrink-0">
+                    <img src="<?= base_url('assets/images/ctu_logo.png') ?>" alt="CTU" class="max-h-full max-w-full object-contain">
+                  </div>
+                <?php endif; ?>
                 <div>
                   <div class="flex items-center space-x-2">
                     <span class="font-bold text-base text-slate-800"><?= htmlspecialchars($ticket['office_name']) ?></span>

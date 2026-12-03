@@ -1,6 +1,10 @@
 <?php
 // config/helpers.php - General helpers, security, and session management
 
+if (!ob_get_level()) {
+    ob_start();
+}
+
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
@@ -13,6 +17,16 @@ function base_url($path = '') {
     // Normalize path by stripping subfolders
     $base = rtrim(str_replace(['/student', '/admin', '/api'], '', $scriptDir), '/');
     return ($base ?: '') . '/' . ltrim($path, '/');
+}
+
+function redirect($url) {
+    if (!headers_sent()) {
+        header('Location: ' . $url);
+        exit;
+    }
+    echo '<script>window.location.href=' . json_encode($url) . ';</script>';
+    echo '<noscript><meta http-equiv="refresh" content="0;url=' . htmlspecialchars($url) . '"></noscript>';
+    exit;
 }
 
 function sanitize($data) {
@@ -36,6 +50,7 @@ function current_user() {
         'office_id'         => $_SESSION['office_id'] ?? null,
         'course'            => $_SESSION['course'] ?? '',
         'year_level'        => $_SESSION['year_level'] ?? '',
+        'profile_photo'     => $_SESSION['profile_photo'] ?? '',
     ];
 }
 
@@ -111,4 +126,81 @@ function time_ago($datetime) {
     if ($diff < 86400) return floor($diff / 3600) . ' hours ago';
     return date('M d, Y', $time);
 }
+
+function ensure_profile_photo_column($pdo) {
+    try {
+        $chk = $pdo->query("SHOW COLUMNS FROM users LIKE 'profile_photo'");
+        if (!$chk->fetch()) {
+            $pdo->exec("ALTER TABLE users ADD COLUMN profile_photo VARCHAR(255) NULL AFTER contact_number");
+        }
+    } catch (Exception $e) {}
+}
+
+function handle_profile_photo_action($pdo, $userId, $currentPhoto, $redirectUrl) {
+    $action = $_POST['action'] ?? '';
+
+    if ($action === 'upload_photo') {
+        if (empty($_FILES['profile_photo']['name'])) {
+            return ['Please choose an image file to upload.'];
+        }
+        $file = $_FILES['profile_photo'];
+        if ($file['error'] !== UPLOAD_ERR_OK) {
+            return ['Upload failed. Please try again.'];
+        }
+        if ($file['size'] > 2 * 1024 * 1024) {
+            return ['Image size must be 2MB or less.'];
+        }
+
+        $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
+        $allowed = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
+        if (!in_array($ext, $allowed, true) || !@getimagesize($file['tmp_name'])) {
+            return ['Invalid image format. Allowed: JPG, PNG, WEBP, GIF.'];
+        }
+
+        $uploadDir = __DIR__ . '/../assets/uploads/profiles';
+        if (!is_dir($uploadDir)) {
+            mkdir($uploadDir, 0755, true);
+        }
+
+        $filename = 'user_' . (int)$userId . '_' . time() . '.' . $ext;
+        $destPath = $uploadDir . '/' . $filename;
+        $relPath  = 'assets/uploads/profiles/' . $filename;
+
+        if (!move_uploaded_file($file['tmp_name'], $destPath)) {
+            return ['Could not save uploaded image.'];
+        }
+
+        if (!empty($currentPhoto)) {
+            $oldFile = __DIR__ . '/../' . ltrim($currentPhoto, '/');
+            if (is_file($oldFile)) {
+                @unlink($oldFile);
+            }
+        }
+
+        $upd = $pdo->prepare("UPDATE users SET profile_photo = ? WHERE id = ?");
+        $upd->execute([$relPath, $userId]);
+        $_SESSION['profile_photo'] = $relPath;
+
+        set_flash('success', 'Profile photo updated!');
+        redirect($redirectUrl);
+    }
+
+    if ($action === 'remove_photo') {
+        if (!empty($currentPhoto)) {
+            $oldFile = __DIR__ . '/../' . ltrim($currentPhoto, '/');
+            if (is_file($oldFile)) {
+                @unlink($oldFile);
+            }
+        }
+        $upd = $pdo->prepare("UPDATE users SET profile_photo = NULL WHERE id = ?");
+        $upd->execute([$userId]);
+        $_SESSION['profile_photo'] = '';
+
+        set_flash('success', 'Profile photo removed.');
+        redirect($redirectUrl);
+    }
+
+    return [];
+}
+
 

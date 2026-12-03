@@ -45,6 +45,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['office_id']         = $user['office_id'];
             $_SESSION['course']            = $user['course'];
             $_SESSION['year_level']        = $user['year_level'];
+            $_SESSION['profile_photo']     = $user['profile_photo'] ?? '';
 
             set_flash('success', 'Welcome back, ' . htmlspecialchars($user['full_name']) . '!');
 
@@ -68,7 +69,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <title>Login - CTU Daanbantayan Student Services &amp; Queue System</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="<?= base_url('assets/css/style.css') ?>">
   <script>
     tailwind.config = {
       theme: {
@@ -93,8 +94,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     
     <!-- CTU Header Branding -->
     <div class="bg-ctu-blue px-6 py-6 text-center text-white relative border-b-4 border-ctu-gold">
-      <div class="w-14 h-14 bg-white text-ctu-blue rounded-full flex items-center justify-center text-2xl mx-auto shadow-md mb-2">
-        <i class="fa-solid fa-graduation-cap"></i>
+      <div class="w-16 h-16 bg-white rounded-full flex items-center justify-center p-1 mx-auto shadow-md mb-2">
+        <img src="<?= base_url('assets/images/ctu_logo.png') ?>" alt="CTU Seal" class="max-h-full max-w-full object-contain">
       </div>
       <h2 class="text-xl font-black tracking-tight">CTU Daanbantayan Campus</h2>
       <p class="text-xs text-amber-300 font-medium tracking-wide">Integrated Student Services &amp; Queue System</p>
@@ -163,17 +164,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           1-Click Demo Credentials
         </p>
         <div class="grid grid-cols-3 gap-2 text-xs">
-          <button type="button" onclick="fillDemo('2024-00101', 'password123')" class="py-2 px-1.5 bg-blue-50 hover:bg-blue-100 text-ctu-blue font-semibold rounded-lg border border-blue-200 transition text-center truncate">
-            <i class="fa-solid fa-graduation-cap block text-sm mb-1 text-ctu-gold"></i> Student
+          <button type="button" onclick="fillDemo('2024-00101', 'password123')" class="py-2 px-1.5 bg-blue-50 hover:bg-blue-100 text-ctu-blue font-semibold rounded-lg border border-blue-200 transition text-center truncate" title="Student: Najib (BSIT)">
+            <img src="<?= base_url('assets/images/ctu_logo.png') ?>" alt="Student" class="h-4 w-auto object-contain mx-auto mb-1"> Student
           </button>
-          <button type="button" onclick="fillDemo('STAFF-REG', 'password123')" class="py-2 px-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold rounded-lg border border-amber-200 transition text-center truncate">
-            <i class="fa-solid fa-user-tie block text-sm mb-1 text-amber-600"></i> Registrar
+          <button type="button" onclick="fillDemo('STAFF-SAO', 'password123')" class="py-2 px-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold rounded-lg border border-amber-200 transition text-center truncate" title="Student Affairs Office Desk">
+            <img src="<?= base_url('assets/images/sao_logo.png') ?>" alt="SAO" class="h-4 w-auto object-contain mx-auto mb-1"> SAO Desk
           </button>
-          <button type="button" onclick="fillDemo('admin@ctu.edu.ph', 'password123')" class="py-2 px-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold rounded-lg border border-slate-300 transition text-center truncate">
-            <i class="fa-solid fa-shield-halved block text-sm mb-1 text-slate-600"></i> Admin
+          <button type="button" onclick="fillDemo('STAFF-REG', 'password123')" class="py-2 px-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold rounded-lg border border-amber-200 transition text-center truncate" title="Registrar Desk">
+            <i class="fa-solid fa-file-lines block text-sm mb-1 text-amber-600"></i> Registrar
+          </button>
+          <button type="button" onclick="fillDemo('STAFF-CLN', 'password123')" class="py-2 px-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold rounded-lg border border-amber-200 transition text-center truncate" title="Campus Clinic Desk">
+            <img src="<?= base_url('assets/images/clinic_logo.png') ?>" alt="Clinic" class="h-4 w-auto object-contain mx-auto mb-1"> Clinic Desk
+          </button>
+          <button type="button" onclick="fillDemo('STAFF-MIS', 'password123')" class="py-2 px-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold rounded-lg border border-amber-200 transition text-center truncate" title="MIS / IT Desk">
+            <i class="fa-solid fa-laptop-code block text-sm mb-1 text-amber-600"></i> MIS Desk
+          </button>
+          <button type="button" onclick="fillDemo('STAFF-CSH', 'password123')" class="py-2 px-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold rounded-lg border border-amber-200 transition text-center truncate" title="Cashier Desk">
+            <i class="fa-solid fa-cash-register block text-sm mb-1 text-amber-600"></i> Cashier
+          </button>
+          <button type="button" onclick="fillDemo('STAFF-SSG', 'password123')" class="py-2 px-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold rounded-lg border border-amber-200 transition text-center truncate" title="Supreme Student Government Desk">
+            <img src="<?= base_url('assets/images/ssg_logo.png') ?>" alt="SSG" class="h-4 w-auto object-contain mx-auto mb-1"> SSG Desk
+          </button>
+          <button type="button" onclick="fillDemo('admin@ctu.edu.ph', 'password123')" class="py-2 px-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold rounded-lg border border-slate-300 transition text-center truncate col-span-2" title="System Administrator">
+            <i class="fa-solid fa-shield-halved inline text-sm mr-1 text-slate-600"></i> Administrator (All Offices)
           </button>
         </div>
-        <p class="text-[10px] text-slate-400 text-center mt-2">Password for all demo accounts: <code class="font-bold text-slate-600">password123</code></p>
+        <p class="text-[10px] text-slate-400 text-center mt-2.5">Default password for all demo accounts: <code class="font-bold text-slate-600">password123</code></p>
       </div>
 
       <div class="mt-6 text-center text-xs text-slate-500">

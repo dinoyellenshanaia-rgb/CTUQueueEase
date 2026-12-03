@@ -21,7 +21,7 @@ $currentPage = basename($_SERVER['PHP_SELF']);
   <title><?= isset($pageTitle) ? htmlspecialchars($pageTitle) . ' - ' : '' ?>CTU Student Portal</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="<?= base_url('assets/css/style.css') ?>">
   <script>
     tailwind.config = {
       theme: {
@@ -45,8 +45,8 @@ $currentPage = basename($_SERVER['PHP_SELF']);
   <header class="bg-ctu-blue text-white shadow-md lg:hidden sticky top-0 z-40 border-b-2 border-ctu-gold">
     <div class="px-4 py-3 flex items-center justify-between">
       <div class="flex items-center space-x-2.5">
-        <div class="w-8 h-8 bg-white rounded-full flex items-center justify-center text-ctu-blue text-sm font-bold shadow">
-          <i class="fa-solid fa-graduation-cap"></i>
+        <div class="w-8 h-8 bg-white rounded-full flex items-center justify-center p-0.5 shadow">
+          <img src="<?= base_url('assets/images/ctu_logo.png') ?>" alt="CTU Seal" class="max-h-full max-w-full object-contain">
         </div>
         <div>
           <span class="font-bold text-sm leading-tight block">CTU Daanbantayan</span>
@@ -75,8 +75,8 @@ $currentPage = basename($_SERVER['PHP_SELF']);
       <!-- Sidebar Brand -->
       <div class="p-5 border-b border-white/10 flex items-center justify-between">
         <div class="flex items-center space-x-3">
-          <div class="w-10 h-10 bg-white rounded-full flex items-center justify-center text-ctu-blue font-black text-lg shadow">
-            <i class="fa-solid fa-graduation-cap"></i>
+          <div class="w-10 h-10 bg-white rounded-full flex items-center justify-center p-0.5 shadow">
+            <img src="<?= base_url('assets/images/ctu_logo.png') ?>" alt="CTU Seal" class="max-h-full max-w-full object-contain">
           </div>
           <div>
             <h1 class="text-sm font-bold leading-tight">CTU Portal</h1>
@@ -91,9 +91,13 @@ $currentPage = basename($_SERVER['PHP_SELF']);
       <!-- Student Mini Profile -->
       <div class="p-4 mx-3 my-3 bg-white/10 rounded-xl border border-white/10">
         <div class="flex items-center space-x-3">
-          <div class="w-10 h-10 rounded-full bg-amber-400 text-slate-900 font-bold flex items-center justify-center text-sm shadow">
-            <?= strtoupper(substr($user['full_name'], 0, 2)) ?>
-          </div>
+          <?php if (!empty($user['profile_photo'])): ?>
+            <img src="<?= base_url($user['profile_photo']) ?>" alt="Avatar" class="w-10 h-10 rounded-full object-cover shadow ring-2 ring-amber-400/60 bg-white flex-shrink-0">
+          <?php else: ?>
+            <div class="w-10 h-10 rounded-full bg-amber-400 text-slate-900 font-bold flex items-center justify-center text-sm shadow flex-shrink-0">
+              <?= strtoupper(substr($user['full_name'], 0, 2)) ?>
+            </div>
+          <?php endif; ?>
           <div class="overflow-hidden">
             <h2 class="text-xs font-bold truncate text-white"><?= htmlspecialchars($user['full_name']) ?></h2>
             <p class="text-[10px] text-amber-200 font-mono truncate"><?= htmlspecialchars($user['student_id_number']) ?></p>
@@ -117,6 +121,19 @@ $currentPage = basename($_SERVER['PHP_SELF']);
         <a href="requests.php" class="flex items-center px-3 py-2.5 rounded-xl text-xs font-semibold transition <?= $currentPage === 'requests.php' ? 'bg-ctu-gold text-slate-900 shadow-md font-bold' : 'text-slate-200 hover:bg-white/10 hover:text-white' ?>">
           <i class="fa-solid fa-file-signature w-5 text-center mr-2 text-sm"></i>
           <span>Service Requests</span>
+        </a>
+
+        <a href="chat.php" class="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition <?= $currentPage === 'chat.php' ? 'bg-ctu-gold text-slate-900 shadow-md font-bold' : 'text-slate-200 hover:bg-white/10 hover:text-white' ?>">
+          <div class="flex items-center">
+            <i class="fa-solid fa-comments w-5 text-center mr-2 text-sm"></i>
+            <span>Ask an Office</span>
+          </div>
+          <span id="sidebarChatUnread" class="hidden px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500 text-white">0</span>
+        </a>
+
+        <a href="profile.php" class="flex items-center px-3 py-2.5 rounded-xl text-xs font-semibold transition <?= $currentPage === 'profile.php' ? 'bg-ctu-gold text-slate-900 shadow-md font-bold' : 'text-slate-200 hover:bg-white/10 hover:text-white' ?>">
+          <i class="fa-solid fa-user w-5 text-center mr-2 text-sm"></i>
+          <span>My Profile</span>
         </a>
 
         <a href="notifications.php" class="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition <?= $currentPage === 'notifications.php' ? 'bg-ctu-gold text-slate-900 shadow-md font-bold' : 'text-slate-200 hover:bg-white/10 hover:text-white' ?>">

@@ -68,7 +68,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <title>Student Registration - CTU Daanbantayan</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="<?= base_url('assets/css/style.css') ?>">
   <script>
     tailwind.config = {
       theme: {
@@ -91,8 +91,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <div class="max-w-lg w-full bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
     
     <div class="bg-ctu-blue px-6 py-6 text-center text-white border-b-4 border-ctu-gold">
-      <div class="w-12 h-12 bg-white text-ctu-blue rounded-full flex items-center justify-center text-xl mx-auto shadow-md mb-2">
-        <i class="fa-solid fa-user-plus"></i>
+      <div class="w-16 h-16 bg-white rounded-full flex items-center justify-center p-1 mx-auto shadow-md mb-2">
+        <img src="<?= base_url('assets/images/ctu_logo.png') ?>" alt="CTU Seal" class="max-h-full max-w-full object-contain">
       </div>
       <h2 class="text-xl font-black">Student Account Registration</h2>
       <p class="text-xs text-amber-300 font-medium">CTU Daanbantayan Campus Online Services</p>

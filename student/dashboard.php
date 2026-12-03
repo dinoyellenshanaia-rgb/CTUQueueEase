@@ -1,7 +1,8 @@
 <?php
 // student/dashboard.php - Student Home Dashboard
-$pageTitle = 'Student Dashboard';
-require_once __DIR__ . '/layout_header.php';
+require_once __DIR__ . '/../config/helpers.php';
+require_login(['student']);
+$user = current_user();
 
 // Handle Cancel Ticket action
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'cancel_ticket') {
@@ -10,14 +11,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         $cancelStmt = $pdo->prepare("UPDATE queue_tickets SET status = 'Cancelled' WHERE id = ? AND student_id = ? AND status = 'Waiting'");
         $cancelStmt->execute([$ticketId, $user['id']]);
         if ($cancelStmt->rowCount() > 0) {
+            $notif = $pdo->prepare("INSERT INTO notifications (user_id, title, message, type) VALUES (?, ?, ?, 'queue')");
+            $notif->execute([$user['id'], 'Queue Ticket Cancelled', 'Your queue ticket was cancelled. You can generate another ticket whenever ready.']);
             set_flash('success', 'Your queue ticket has been cancelled successfully.');
         } else {
             set_flash('error', 'Unable to cancel ticket (it may already be serving or completed).');
         }
-        header('Location: ' . base_url('student/dashboard.php'));
-        exit;
+        redirect(base_url('student/dashboard.php'));
     }
 }
+
+$pageTitle = 'Student Dashboard';
+require_once __DIR__ . '/layout_header.php';
 
 // 1. Fetch Student's active queue ticket for today
 $ticketStmt = $pdo->prepare("
@@ -176,10 +181,23 @@ $pendingReqCount = $reqCountStmt->fetchColumn();
 <div class="bg-white rounded-2xl p-6 sm:p-7 border-2 <?= $activeTicket['status'] === 'Now Serving' ? 'border-emerald-500 ring-4 ring-emerald-100' : 'border-ctu-blue/30' ?> shadow-lg mb-8 relative">
   <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
     <div class="flex items-start space-x-4">
-      <div class="w-16 h-16 rounded-2xl <?= $activeTicket['status'] === 'Now Serving' ? 'bg-emerald-500 text-white animate-bounce' : 'bg-ctu-blue text-white' ?> flex flex-col items-center justify-center shadow-md">
-        <span class="text-[10px] uppercase font-bold tracking-wider">Ticket</span>
-        <span class="text-xl font-black leading-none"><?= htmlspecialchars($activeTicket['ticket_number']) ?></span>
-      </div>
+      <?php if ($activeTicket['office_code'] === 'SAO'): ?>
+        <div class="w-16 h-16 rounded-2xl bg-white border-2 <?= $activeTicket['status'] === 'Now Serving' ? 'border-emerald-500 ring-2 ring-emerald-200' : 'border-slate-200' ?> flex items-center justify-center shadow-md p-1.5 flex-shrink-0">
+          <img src="<?= base_url('assets/images/sao_logo.png') ?>" alt="SAO Logo" class="max-h-full max-w-full object-contain">
+        </div>
+      <?php elseif ($activeTicket['office_code'] === 'CLN'): ?>
+        <div class="w-16 h-16 rounded-2xl bg-white border-2 <?= $activeTicket['status'] === 'Now Serving' ? 'border-emerald-500 ring-2 ring-emerald-200' : 'border-slate-200' ?> flex items-center justify-center shadow-md p-1.5 flex-shrink-0">
+          <img src="<?= base_url('assets/images/clinic_logo.png') ?>" alt="Clinic Logo" class="max-h-full max-w-full object-contain">
+        </div>
+      <?php elseif ($activeTicket['office_code'] === 'SSG'): ?>
+        <div class="w-16 h-16 rounded-2xl bg-white border-2 <?= $activeTicket['status'] === 'Now Serving' ? 'border-emerald-500 ring-2 ring-emerald-200' : 'border-slate-200' ?> flex items-center justify-center shadow-md p-1.5 flex-shrink-0">
+          <img src="<?= base_url('assets/images/ssg_logo.png') ?>" alt="SSG Logo" class="max-h-full max-w-full object-contain">
+        </div>
+      <?php else: ?>
+        <div class="w-16 h-16 rounded-2xl bg-white border-2 <?= $activeTicket['status'] === 'Now Serving' ? 'border-emerald-500 ring-2 ring-emerald-200' : 'border-slate-200' ?> flex items-center justify-center shadow-md p-1.5 flex-shrink-0">
+          <img src="<?= base_url('assets/images/ctu_logo.png') ?>" alt="CTU Seal" class="max-h-full max-w-full object-contain">
+        </div>
+      <?php endif; ?>
       <div>
         <div class="flex items-center space-x-2">
           <?= render_status_badge($activeTicket['status']) ?>
@@ -257,9 +275,20 @@ $pendingReqCount = $reqCountStmt->fetchColumn();
         <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm hover:border-ctu-blue/40 transition flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between mb-3">
-              <span class="px-2.5 py-1 bg-blue-50 text-ctu-blue font-mono font-bold text-xs rounded-lg border border-blue-100">
-                <?= htmlspecialchars($office['office_code']) ?>
-              </span>
+              <div class="flex items-center space-x-2">
+                <?php if ($office['office_code'] === 'SAO'): ?>
+                  <img src="<?= base_url('assets/images/sao_logo.png') ?>" alt="SAO" class="h-6 w-auto object-contain">
+                <?php elseif ($office['office_code'] === 'CLN'): ?>
+                  <img src="<?= base_url('assets/images/clinic_logo.png') ?>" alt="Clinic" class="h-6 w-auto object-contain">
+                <?php elseif ($office['office_code'] === 'SSG'): ?>
+                  <img src="<?= base_url('assets/images/ssg_logo.png') ?>" alt="SSG" class="h-6 w-auto object-contain">
+                <?php else: ?>
+                  <img src="<?= base_url('assets/images/ctu_logo.png') ?>" alt="CTU" class="h-6 w-auto object-contain">
+                <?php endif; ?>
+                <span class="px-2.5 py-1 bg-blue-50 text-ctu-blue font-mono font-bold text-xs rounded-lg border border-blue-100">
+                  <?= htmlspecialchars($office['office_code']) ?>
+                </span>
+              </div>
               <span class="text-xs text-slate-500 flex items-center">
                 <i class="fa-solid fa-users text-slate-400 mr-1.5"></i> 
                 <strong><?= $office['waiting_count'] ?></strong> in queue

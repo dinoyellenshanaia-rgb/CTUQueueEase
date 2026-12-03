@@ -1,16 +1,19 @@
 <?php
 // student/notifications.php - Student In-App Notifications
-$pageTitle = 'My Notifications';
-require_once __DIR__ . '/layout_header.php';
+require_once __DIR__ . '/../config/helpers.php';
+require_login(['student']);
+$user = current_user();
 
 // Handle Mark All as Read
 if (isset($_GET['action']) && $_GET['action'] === 'mark_read') {
     $markStmt = $pdo->prepare("UPDATE notifications SET is_read = 1 WHERE user_id = ?");
     $markStmt->execute([$user['id']]);
     set_flash('success', 'All notifications marked as read.');
-    header('Location: ' . base_url('student/notifications.php'));
-    exit;
+    redirect(base_url('student/notifications.php'));
 }
+
+$pageTitle = 'My Notifications';
+require_once __DIR__ . '/layout_header.php';
 
 // Fetch all notifications
 $stmt = $pdo->prepare("SELECT * FROM notifications WHERE user_id = ? ORDER BY id DESC LIMIT 50");

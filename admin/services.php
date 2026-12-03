@@ -1,14 +1,8 @@
 <?php
 // admin/services.php - Manage Offices and Campus Services (CRUD)
-$pageTitle = 'Manage Offices & Services';
-require_once __DIR__ . '/layout_header.php';
-
-// Only admins can manage offices & services catalog
-if ($user['role'] !== 'admin') {
-    set_flash('error', 'Only campus administrators can configure offices and services.');
-    header('Location: ' . base_url('admin/dashboard.php'));
-    exit;
-}
+require_once __DIR__ . '/../config/helpers.php';
+require_login(['admin']);
+$user = current_user();
 
 // -------------------------------------------------------------
 // POST HANDLERS
@@ -35,8 +29,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             set_flash('success', "Office '{$name}' created successfully.");
         }
     }
-    header('Location: ' . base_url('admin/services.php'));
-    exit;
+    redirect(base_url('admin/services.php'));
 }
 
 // 2. Edit Office
@@ -54,8 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         $stmt->execute([$code, $name, $desc, $location, $prefix, $active, $id]);
         set_flash('success', "Office '{$name}' updated successfully.");
     }
-    header('Location: ' . base_url('admin/services.php'));
-    exit;
+    redirect(base_url('admin/services.php'));
 }
 
 // 3. Add Service
@@ -77,8 +69,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         $stmt->execute([$officeId, $serviceName, $serviceCode, $desc, $requirements, $estMinutes]);
         set_flash('success', "Service '{$serviceName}' added successfully.");
     }
-    header('Location: ' . base_url('admin/services.php?office_id=' . $officeId));
-    exit;
+    redirect(base_url('admin/services.php?office_id=' . $officeId));
 }
 
 // 4. Edit Service
@@ -101,8 +92,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         $stmt->execute([$officeId, $serviceName, $serviceCode, $desc, $requirements, $estMinutes, $active, $id]);
         set_flash('success', "Service '{$serviceName}' updated successfully.");
     }
-    header('Location: ' . base_url('admin/services.php?office_id=' . $officeId));
-    exit;
+    redirect(base_url('admin/services.php?office_id=' . $officeId));
 }
 
 // 5. Toggle Service Status Quick Action
@@ -111,8 +101,7 @@ if (isset($_GET['toggle_service'])) {
     $stmt = $pdo->prepare("UPDATE services SET is_active = IF(is_active=1, 0, 1) WHERE id = ?");
     $stmt->execute([$servId]);
     set_flash('success', 'Service status updated.');
-    header('Location: ' . base_url('admin/services.php'));
-    exit;
+    redirect(base_url('admin/services.php'));
 }
 
 // -------------------------------------------------------------
@@ -144,6 +133,9 @@ if ($selectedOfficeId > 0) {
         ORDER BY o.id ASC, s.id ASC
     ")->fetchAll();
 }
+
+$pageTitle = 'Manage Offices & Services';
+require_once __DIR__ . '/layout_header.php';
 ?>
 
 <!-- Header -->
@@ -168,9 +160,20 @@ if ($selectedOfficeId > 0) {
     <div class="bg-white rounded-2xl p-4 border <?= ($selectedOfficeId == $off['id']) ? 'border-amber-500 ring-2 ring-amber-100' : 'border-slate-200' ?> shadow-sm flex flex-col justify-between">
       <div>
         <div class="flex items-center justify-between mb-2">
-          <span class="px-2 py-0.5 bg-slate-100 text-slate-800 font-mono font-bold text-[11px] rounded border border-slate-200">
-            <?= htmlspecialchars($off['office_code']) ?>
-          </span>
+          <div class="flex items-center space-x-1.5">
+            <?php if ($off['office_code'] === 'SAO'): ?>
+              <img src="<?= base_url('assets/images/sao_logo.png') ?>" alt="SAO Logo" class="h-5 w-auto object-contain">
+            <?php elseif ($off['office_code'] === 'CLN'): ?>
+              <img src="<?= base_url('assets/images/clinic_logo.png') ?>" alt="Clinic Logo" class="h-5 w-auto object-contain">
+            <?php elseif ($off['office_code'] === 'SSG'): ?>
+              <img src="<?= base_url('assets/images/ssg_logo.png') ?>" alt="SSG Logo" class="h-5 w-auto object-contain">
+            <?php else: ?>
+              <img src="<?= base_url('assets/images/ctu_logo.png') ?>" alt="CTU Seal" class="h-5 w-auto object-contain">
+            <?php endif; ?>
+            <span class="px-2 py-0.5 bg-slate-100 text-slate-800 font-mono font-bold text-[11px] rounded border border-slate-200">
+              <?= htmlspecialchars($off['office_code']) ?>
+            </span>
+          </div>
           <span class="text-[10px] font-bold px-2 py-0.5 rounded-full <?= $off['is_active'] ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800' ?>">
             <?= $off['is_active'] ? 'Active' : 'Inactive' ?>
           </span>

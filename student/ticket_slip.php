@@ -40,6 +40,7 @@ if ($user['role'] === 'student' && $ticket['student_id'] != $user['id']) {
   <title>Queue Slip - <?= htmlspecialchars($ticket['ticket_number']) ?></title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="<?= base_url('assets/css/style.css') ?>">
   <style>
     @media print {
       body {
@@ -62,8 +63,8 @@ if ($user['role'] === 'student' && $ticket['student_id'] != $user['id']) {
 
   <!-- Action Bar (Hidden on Print) -->
   <div class="max-w-sm w-full mb-4 flex items-center justify-between no-print">
-    <a href="dashboard.php" class="text-xs font-semibold text-slate-600 hover:text-slate-900 flex items-center">
-      <i class="fa-solid fa-arrow-left mr-1.5"></i> Back to Dashboard
+    <a href="<?= $user['role'] === 'student' ? 'dashboard.php' : '../admin/queue_caller.php' ?>" class="text-xs font-semibold text-slate-600 hover:text-slate-900 flex items-center">
+      <i class="fa-solid fa-arrow-left mr-1.5"></i> <?= $user['role'] === 'student' ? 'Back to Dashboard' : 'Back to Caller Desk' ?>
     </a>
     <button onclick="window.print()" class="px-4 py-2 bg-blue-900 hover:bg-blue-950 text-white rounded-xl text-xs font-bold shadow transition flex items-center">
       <i class="fa-solid fa-print mr-1.5 text-amber-300"></i> Print Ticket Slip
@@ -75,9 +76,23 @@ if ($user['role'] === 'student' && $ticket['student_id'] != $user['id']) {
     
     <!-- Header -->
     <div class="border-b-2 border-dashed border-slate-200 pb-5 mb-5">
-      <div class="w-12 h-12 bg-blue-900 text-white rounded-full flex items-center justify-center text-xl mx-auto mb-2 shadow">
-        <i class="fa-solid fa-graduation-cap"></i>
-      </div>
+      <?php if ($ticket['office_code'] === 'SAO'): ?>
+        <div class="mb-2 flex justify-center">
+          <img src="<?= base_url('assets/images/sao_logo.png') ?>" alt="SAO Logo" class="h-12 object-contain">
+        </div>
+      <?php elseif ($ticket['office_code'] === 'CLN'): ?>
+        <div class="mb-2 flex justify-center">
+          <img src="<?= base_url('assets/images/clinic_logo.png') ?>" alt="Clinic Logo" class="h-12 object-contain">
+        </div>
+      <?php elseif ($ticket['office_code'] === 'SSG'): ?>
+        <div class="mb-2 flex justify-center">
+          <img src="<?= base_url('assets/images/ssg_logo.png') ?>" alt="SSG Logo" class="h-12 object-contain">
+        </div>
+      <?php else: ?>
+        <div class="mb-2 flex justify-center">
+          <img src="<?= base_url('assets/images/ctu_logo.png') ?>" alt="CTU Seal" class="h-12 object-contain">
+        </div>
+      <?php endif; ?>
       <h1 class="text-sm font-black tracking-tight text-slate-900 uppercase">Cebu Technological University</h1>
       <p class="text-[11px] font-bold text-amber-600">Daanbantayan Campus</p>
       <p class="text-[10px] text-slate-400 uppercase tracking-widest mt-0.5">Digital Queue Ticket Slip</p>

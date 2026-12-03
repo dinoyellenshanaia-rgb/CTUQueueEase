@@ -1,7 +1,8 @@
 <?php
 // admin/requests.php - Process Student Service Requests
-$pageTitle = 'Service Requests Desk';
-require_once __DIR__ . '/layout_header.php';
+require_once __DIR__ . '/../config/helpers.php';
+require_login(['admin', 'staff']);
+$user = current_user();
 
 // Handle Status & Remarks Update
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'update_status') {
@@ -42,8 +43,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         }
 
         set_flash('success', "Request {$req['tracking_code']} updated to '{$newStatus}' successfully.");
-        header('Location: ' . base_url('admin/requests.php'));
-        exit;
+        redirect(base_url('admin/requests.php'));
     } else {
         set_flash('error', 'Invalid update request.');
     }
@@ -80,6 +80,9 @@ $stmt->execute($params);
 $requestsList = $stmt->fetchAll();
 
 $allOffices = $pdo->query("SELECT * FROM offices WHERE is_active = 1 ORDER BY id ASC")->fetchAll();
+
+$pageTitle = 'Service Requests Desk';
+require_once __DIR__ . '/layout_header.php';
 ?>
 
 <!-- Header -->

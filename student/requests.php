@@ -1,7 +1,8 @@
 <?php
 // student/requests.php - Online Service Request Submission & Tracking
-$pageTitle = 'Service Request Tracking';
-require_once __DIR__ . '/layout_header.php';
+require_once __DIR__ . '/../config/helpers.php';
+require_login(['student']);
+$user = current_user();
 
 // Handle Service Request Submission
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'submit_request') {
@@ -39,8 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             ]);
 
             set_flash('success', 'Service request ' . $trackingCode . ' submitted successfully!');
-            header('Location: ' . base_url('student/requests.php'));
-            exit;
+            redirect(base_url('student/requests.php'));
         } else {
             set_flash('error', 'Failed to submit request. Please try again.');
         }
@@ -50,6 +50,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
 // Fetch offices and services
 $offices = $pdo->query("SELECT * FROM offices WHERE is_active = 1 ORDER BY id ASC")->fetchAll();
 $servicesList = $pdo->query("SELECT id, office_id, service_name, requirements FROM services WHERE is_active = 1 ORDER BY service_name ASC")->fetchAll();
+
+$pageTitle = 'Service Request Tracking';
+require_once __DIR__ . '/layout_header.php';
 
 // Filter by status if requested
 $filter = trim($_GET['status'] ?? 'All');
