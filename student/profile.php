@@ -9,6 +9,7 @@ $errors   = [];
 $success  = '';
 
 ensure_profile_photo_column($pdo);
+ensure_email_tables($pdo);
 
 // ─── Fetch fresh data from DB (contact_number not in session) ─────────────
 $stmt = $pdo->prepare("SELECT * FROM users WHERE id = ?");
@@ -28,6 +29,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     $course         = trim($_POST['course']         ?? '');
     $year_level     = trim($_POST['year_level']     ?? '');
     $contact_number = trim($_POST['contact_number'] ?? '');
+    $email_notifications = isset($_POST['email_notifications']) ? 1 : 0;
 
     // Validation
     if (empty($full_name))  $errors[] = 'Full name is required.';
@@ -42,8 +44,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     }
 
     if (empty($errors)) {
-        $upd = $pdo->prepare("UPDATE users SET full_name=?, email=?, course=?, year_level=?, contact_number=? WHERE id=?");
-        $upd->execute([$full_name, $email, $course, $year_level, $contact_number, $user['id']]);
+        $upd = $pdo->prepare("UPDATE users SET full_name=?, email=?, course=?, year_level=?, contact_number=?, email_notifications=? WHERE id=?");
+        $upd->execute([$full_name, $email, $course, $year_level, $contact_number, $email_notifications, $user['id']]);
 
         // Refresh session
         $_SESSION['full_name']   = $full_name;
@@ -63,13 +65,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     $confirm_password = $_POST['confirm_password'] ?? '';
 
     // Verify current password
-    $validCurrent = false;
-    if (password_verify($current_password, $profile['password'])) {
-        $validCurrent = true;
-    } elseif ($current_password === $profile['password']) {
-        // Plain-text demo fallback
-        $validCurrent = true;
-    }
+    $validCurrent = password_verify($current_password, $profile['password']);
 
     if (!$validCurrent)                              $errors[] = 'Current password is incorrect.';
     if (strlen($new_password) < 6)                   $errors[] = 'New password must be at least 6 characters.';
@@ -166,6 +162,7 @@ require_once __DIR__ . '/layout_header.php';
           ['fa-graduation-cap','Course',         $profile['course'] ?: '—'],
           ['fa-layer-group',   'Year Level',     $profile['year_level'] ?: '—'],
           ['fa-envelope',      'Email',          $profile['email']],
+          ['fa-bell',          'Email Alerts',   (!isset($profile['email_notifications']) || (int)$profile['email_notifications'] === 1) ? 'Enabled' : 'Paused'],
           ['fa-phone',         'Contact',        $profile['contact_number'] ?: '—'],
           ['fa-calendar-plus', 'Member Since',   date('M j, Y', strtotime($profile['created_at']))],
         ];
@@ -256,6 +253,19 @@ require_once __DIR__ . '/layout_header.php';
             <input type="text" disabled value="<?= htmlspecialchars($profile['student_id_number']) ?>"
               class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm text-slate-400 bg-slate-50 cursor-not-allowed">
           </div>
+
+          <!-- Email Notification Preference -->
+          <div class="sm:col-span-2">
+            <label class="flex items-start space-x-3 p-3.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer hover:bg-slate-100/70 transition">
+              <input type="checkbox" name="email_notifications" value="1"
+                <?= (!isset($profile['email_notifications']) || (int)$profile['email_notifications'] === 1) ? 'checked' : '' ?>
+                class="mt-0.5 h-4 w-4 rounded border-slate-300 text-ctu-blue focus:ring-ctu-blue">
+              <div>
+                <span class="text-xs font-bold text-slate-800 block">Receive Email Notifications</span>
+                <span class="text-[11px] text-slate-500">Get emailed when your queue ticket is called, completed, or when your service request status changes.</span>
+              </div>
+            </label>
+          </div>
         </div>
 
         <div class="pt-2 flex justify-end">
@@ -281,9 +291,15 @@ require_once __DIR__ . '/layout_header.php';
           <label class="block text-xs font-semibold text-slate-600 mb-1.5">
             Current Password <span class="text-rose-500">*</span>
           </label>
-          <input type="password" name="current_password" required
-            placeholder="Enter your current password"
-            class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400/40 focus:border-amber-400 transition">
+          <div class="relative">
+            <input type="password" name="current_password" required
+              placeholder="Enter your current password"
+              class="w-full pl-3.5 pr-10 py-2.5 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400/40 focus:border-amber-400 transition">
+            <button type="button" data-toggle-password aria-label="Show password" title="Show password" aria-pressed="false"
+              class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-ctu-blue focus:outline-none">
+              <i class="fa-solid fa-eye"></i>
+            </button>
+          </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -291,17 +307,29 @@ require_once __DIR__ . '/layout_header.php';
             <label class="block text-xs font-semibold text-slate-600 mb-1.5">
               New Password <span class="text-rose-500">*</span>
             </label>
-            <input type="password" name="new_password" required minlength="6"
-              placeholder="Min. 6 characters"
-              class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400/40 focus:border-amber-400 transition">
+            <div class="relative">
+              <input type="password" name="new_password" required minlength="6"
+                placeholder="Min. 6 characters"
+                class="w-full pl-3.5 pr-10 py-2.5 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400/40 focus:border-amber-400 transition">
+              <button type="button" data-toggle-password aria-label="Show password" title="Show password" aria-pressed="false"
+                class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-ctu-blue focus:outline-none">
+                <i class="fa-solid fa-eye"></i>
+              </button>
+            </div>
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1.5">
               Confirm New Password <span class="text-rose-500">*</span>
             </label>
-            <input type="password" name="confirm_password" required
-              placeholder="Repeat new password"
-              class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400/40 focus:border-amber-400 transition">
+            <div class="relative">
+              <input type="password" name="confirm_password" required
+                placeholder="Repeat new password"
+                class="w-full pl-3.5 pr-10 py-2.5 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400/40 focus:border-amber-400 transition">
+              <button type="button" data-toggle-password aria-label="Show password" title="Show password" aria-pressed="false"
+                class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-ctu-blue focus:outline-none">
+                <i class="fa-solid fa-eye"></i>
+              </button>
+            </div>
           </div>
         </div>
 

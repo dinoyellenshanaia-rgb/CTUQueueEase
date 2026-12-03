@@ -26,17 +26,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt->execute([$identifier, $identifier]);
         $user = $stmt->fetch();
 
-        // Password verification (supports bcrypt hash and fallback password123 for seeded demo)
-        $validPassword = false;
-        if ($user) {
-            if (password_verify($password, $user['password'])) {
-                $validPassword = true;
-            } elseif ($password === 'password123') {
-                $validPassword = true;
-            }
-        }
+        // Strict bcrypt password verification
+        $validPassword = $user && password_verify($password, $user['password']);
 
         if ($user && $validPassword) {
+            session_regenerate_id(true);
             $_SESSION['user_id']           = $user['id'];
             $_SESSION['student_id_number'] = $user['student_id_number'];
             $_SESSION['full_name']         = $user['full_name'];
@@ -148,7 +142,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </span>
             <input type="password" id="password" name="password" required
               placeholder="••••••••"
-              class="w-full pl-10 pr-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-ctu-blue focus:border-transparent transition">
+              class="w-full pl-10 pr-10 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-ctu-blue focus:border-transparent transition">
+            <button type="button" data-toggle-password aria-label="Show password" title="Show password" aria-pressed="false"
+              class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-ctu-blue focus:outline-none">
+              <i class="fa-solid fa-eye"></i>
+            </button>
           </div>
         </div>
 
@@ -158,41 +156,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </button>
       </form>
 
-      <!-- 1-Click Demo Accounts for College Presentation -->
-      <div class="mt-6 pt-5 border-t border-slate-200">
-        <p class="text-xs font-bold text-slate-500 uppercase tracking-wider text-center mb-3">
-          1-Click Demo Credentials
-        </p>
-        <div class="grid grid-cols-3 gap-2 text-xs">
-          <button type="button" onclick="fillDemo('2024-00101', 'password123')" class="py-2 px-1.5 bg-blue-50 hover:bg-blue-100 text-ctu-blue font-semibold rounded-lg border border-blue-200 transition text-center truncate" title="Student: Najib (BSIT)">
-            <img src="<?= base_url('assets/images/ctu_logo.png') ?>" alt="Student" class="h-4 w-auto object-contain mx-auto mb-1"> Student
-          </button>
-          <button type="button" onclick="fillDemo('STAFF-SAO', 'password123')" class="py-2 px-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold rounded-lg border border-amber-200 transition text-center truncate" title="Student Affairs Office Desk">
-            <img src="<?= base_url('assets/images/sao_logo.png') ?>" alt="SAO" class="h-4 w-auto object-contain mx-auto mb-1"> SAO Desk
-          </button>
-          <button type="button" onclick="fillDemo('STAFF-REG', 'password123')" class="py-2 px-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold rounded-lg border border-amber-200 transition text-center truncate" title="Registrar Desk">
-            <i class="fa-solid fa-file-lines block text-sm mb-1 text-amber-600"></i> Registrar
-          </button>
-          <button type="button" onclick="fillDemo('STAFF-CLN', 'password123')" class="py-2 px-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold rounded-lg border border-amber-200 transition text-center truncate" title="Campus Clinic Desk">
-            <img src="<?= base_url('assets/images/clinic_logo.png') ?>" alt="Clinic" class="h-4 w-auto object-contain mx-auto mb-1"> Clinic Desk
-          </button>
-          <button type="button" onclick="fillDemo('STAFF-MIS', 'password123')" class="py-2 px-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold rounded-lg border border-amber-200 transition text-center truncate" title="MIS / IT Desk">
-            <i class="fa-solid fa-laptop-code block text-sm mb-1 text-amber-600"></i> MIS Desk
-          </button>
-          <button type="button" onclick="fillDemo('STAFF-CSH', 'password123')" class="py-2 px-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold rounded-lg border border-amber-200 transition text-center truncate" title="Cashier Desk">
-            <i class="fa-solid fa-cash-register block text-sm mb-1 text-amber-600"></i> Cashier
-          </button>
-          <button type="button" onclick="fillDemo('STAFF-SSG', 'password123')" class="py-2 px-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold rounded-lg border border-amber-200 transition text-center truncate" title="Supreme Student Government Desk">
-            <img src="<?= base_url('assets/images/ssg_logo.png') ?>" alt="SSG" class="h-4 w-auto object-contain mx-auto mb-1"> SSG Desk
-          </button>
-          <button type="button" onclick="fillDemo('admin@ctu.edu.ph', 'password123')" class="py-2 px-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold rounded-lg border border-slate-300 transition text-center truncate col-span-2" title="System Administrator">
-            <i class="fa-solid fa-shield-halved inline text-sm mr-1 text-slate-600"></i> Administrator (All Offices)
-          </button>
-        </div>
-        <p class="text-[10px] text-slate-400 text-center mt-2.5">Default password for all demo accounts: <code class="font-bold text-slate-600">password123</code></p>
-      </div>
-
-      <div class="mt-6 text-center text-xs text-slate-500">
+      <div class="mt-6 pt-5 border-t border-slate-200 text-center text-xs text-slate-500">
         Don't have a student account? 
         <a href="register.php" class="font-bold text-ctu-blue hover:underline">Register here</a>
       </div>
@@ -207,12 +171,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </a>
   </div>
 
-  <script>
-    function fillDemo(identifier, password) {
-      document.getElementById('identifier').value = identifier;
-      document.getElementById('password').value = password;
-    }
-  </script>
+  <script src="<?= base_url('assets/js/password-toggle.js') ?>"></script>
 </body>
 </html>
 

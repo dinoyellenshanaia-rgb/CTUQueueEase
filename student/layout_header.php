@@ -69,13 +69,13 @@ $currentPage = basename($_SERVER['PHP_SELF']);
     </div>
   </header>
 
-  <div class="flex-1 flex overflow-hidden">
+  <div class="flex-1 flex">
     <!-- Sidebar Navigation -->
-    <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 w-64 bg-ctu-blue text-white transform -translate-x-full lg:translate-x-0 lg:static lg:inset-auto transition-transform duration-200 ease-in-out flex flex-col shadow-xl">
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 w-64 bg-ctu-blue text-white transform -translate-x-full lg:translate-x-0 lg:sticky lg:top-0 lg:h-screen transition-transform duration-200 ease-in-out flex flex-col shadow-xl flex-shrink-0">
       <!-- Sidebar Brand -->
       <div class="p-5 border-b border-white/10 flex items-center justify-between">
         <div class="flex items-center space-x-3">
-          <div class="w-10 h-10 bg-white rounded-full flex items-center justify-center p-0.5 shadow">
+          <div class="w-10 h-10 bg-white rounded-full flex items-center justify-center p-0.5 shadow flex-shrink-0">
             <img src="<?= base_url('assets/images/ctu_logo.png') ?>" alt="CTU Seal" class="max-h-full max-w-full object-contain">
           </div>
           <div>
@@ -89,7 +89,7 @@ $currentPage = basename($_SERVER['PHP_SELF']);
       </div>
 
       <!-- Student Mini Profile -->
-      <div class="p-4 mx-3 my-3 bg-white/10 rounded-xl border border-white/10">
+      <div class="p-3.5 mx-3 my-3 bg-white/10 rounded-xl border border-white/10">
         <div class="flex items-center space-x-3">
           <?php if (!empty($user['profile_photo'])): ?>
             <img src="<?= base_url($user['profile_photo']) ?>" alt="Avatar" class="w-10 h-10 rounded-full object-cover shadow ring-2 ring-amber-400/60 bg-white flex-shrink-0">
@@ -98,48 +98,47 @@ $currentPage = basename($_SERVER['PHP_SELF']);
               <?= strtoupper(substr($user['full_name'], 0, 2)) ?>
             </div>
           <?php endif; ?>
-          <div class="overflow-hidden">
+          <div class="min-w-0 flex-1">
             <h2 class="text-xs font-bold truncate text-white"><?= htmlspecialchars($user['full_name']) ?></h2>
             <p class="text-[10px] text-amber-200 font-mono truncate"><?= htmlspecialchars($user['student_id_number']) ?></p>
-            <p class="text-[10px] text-slate-300 truncate"><?= htmlspecialchars($user['course'] ?: 'Student') ?> • <?= htmlspecialchars($user['year_level'] ?: '') ?></p>
+            <p class="text-[10px] text-slate-300 truncate"><?= htmlspecialchars($user['course'] ?: 'Student') ?><?= !empty($user['year_level']) ? ' • ' . htmlspecialchars($user['year_level']) : '' ?></p>
           </div>
         </div>
       </div>
 
       <!-- Navigation Links -->
-      <nav class="flex-1 px-3 space-y-1.5 overflow-y-auto">
+      <nav class="flex-1 px-3 pb-3 space-y-1 overflow-y-auto">
+        <div class="px-3 pt-1 pb-1">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-white/45">Student Services</span>
+        </div>
+
         <a href="dashboard.php" class="flex items-center px-3 py-2.5 rounded-xl text-xs font-semibold transition <?= $currentPage === 'dashboard.php' ? 'bg-ctu-gold text-slate-900 shadow-md font-bold' : 'text-slate-200 hover:bg-white/10 hover:text-white' ?>">
-          <i class="fa-solid fa-gauge-high w-5 text-center mr-2 text-sm"></i>
+          <span class="w-5 h-5 inline-flex items-center justify-center flex-shrink-0 mr-2.5"><i class="fa-solid fa-gauge-high text-sm"></i></span>
           <span>Dashboard</span>
         </a>
 
         <a href="queue.php" class="flex items-center px-3 py-2.5 rounded-xl text-xs font-semibold transition <?= $currentPage === 'queue.php' ? 'bg-ctu-gold text-slate-900 shadow-md font-bold' : 'text-slate-200 hover:bg-white/10 hover:text-white' ?>">
-          <i class="fa-solid fa-ticket-simple w-5 text-center mr-2 text-sm"></i>
+          <span class="w-5 h-5 inline-flex items-center justify-center flex-shrink-0 mr-2.5"><i class="fa-solid fa-ticket-simple text-sm"></i></span>
           <span>Get Queue Ticket</span>
         </a>
 
         <a href="requests.php" class="flex items-center px-3 py-2.5 rounded-xl text-xs font-semibold transition <?= $currentPage === 'requests.php' ? 'bg-ctu-gold text-slate-900 shadow-md font-bold' : 'text-slate-200 hover:bg-white/10 hover:text-white' ?>">
-          <i class="fa-solid fa-file-signature w-5 text-center mr-2 text-sm"></i>
+          <span class="w-5 h-5 inline-flex items-center justify-center flex-shrink-0 mr-2.5"><i class="fa-solid fa-file-signature text-sm"></i></span>
           <span>Service Requests</span>
         </a>
 
         <a href="chat.php" class="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition <?= $currentPage === 'chat.php' ? 'bg-ctu-gold text-slate-900 shadow-md font-bold' : 'text-slate-200 hover:bg-white/10 hover:text-white' ?>">
-          <div class="flex items-center">
-            <i class="fa-solid fa-comments w-5 text-center mr-2 text-sm"></i>
-            <span>Ask an Office</span>
+          <div class="flex items-center min-w-0">
+            <span class="w-5 h-5 inline-flex items-center justify-center flex-shrink-0 mr-2.5"><i class="fa-solid fa-comments text-sm"></i></span>
+            <span class="truncate">Ask an Office</span>
           </div>
           <span id="sidebarChatUnread" class="hidden px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500 text-white">0</span>
         </a>
 
-        <a href="profile.php" class="flex items-center px-3 py-2.5 rounded-xl text-xs font-semibold transition <?= $currentPage === 'profile.php' ? 'bg-ctu-gold text-slate-900 shadow-md font-bold' : 'text-slate-200 hover:bg-white/10 hover:text-white' ?>">
-          <i class="fa-solid fa-user w-5 text-center mr-2 text-sm"></i>
-          <span>My Profile</span>
-        </a>
-
         <a href="notifications.php" class="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition <?= $currentPage === 'notifications.php' ? 'bg-ctu-gold text-slate-900 shadow-md font-bold' : 'text-slate-200 hover:bg-white/10 hover:text-white' ?>">
-          <div class="flex items-center">
-            <i class="fa-solid fa-bell w-5 text-center mr-2 text-sm"></i>
-            <span>Notifications</span>
+          <div class="flex items-center min-w-0">
+            <span class="w-5 h-5 inline-flex items-center justify-center flex-shrink-0 mr-2.5"><i class="fa-solid fa-bell text-sm"></i></span>
+            <span class="truncate">Notifications</span>
           </div>
           <?php if ($unreadCount > 0): ?>
             <span class="px-2 py-0.5 rounded-full text-[10px] font-black <?= $currentPage === 'notifications.php' ? 'bg-slate-900 text-amber-300' : 'bg-rose-500 text-white' ?>">
@@ -148,12 +147,17 @@ $currentPage = basename($_SERVER['PHP_SELF']);
           <?php endif; ?>
         </a>
 
-        <div class="pt-3 pb-1 border-t border-white/10 my-2">
-          <span class="px-3 text-[10px] font-bold uppercase tracking-wider text-white/50">Campus Tools</span>
+        <div class="pt-3 pb-1 border-t border-white/10 !mt-3">
+          <span class="px-3 text-[10px] font-bold uppercase tracking-wider text-white/45">Account &amp; Tools</span>
         </div>
 
+        <a href="profile.php" class="flex items-center px-3 py-2.5 rounded-xl text-xs font-semibold transition <?= $currentPage === 'profile.php' ? 'bg-ctu-gold text-slate-900 shadow-md font-bold' : 'text-slate-200 hover:bg-white/10 hover:text-white' ?>">
+          <span class="w-5 h-5 inline-flex items-center justify-center flex-shrink-0 mr-2.5"><i class="fa-solid fa-user text-sm"></i></span>
+          <span>My Profile</span>
+        </a>
+
         <a href="../display.php" target="_blank" class="flex items-center px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-200 hover:bg-white/10 hover:text-white transition">
-          <i class="fa-solid fa-tv w-5 text-center mr-2 text-sm text-amber-300"></i>
+          <span class="w-5 h-5 inline-flex items-center justify-center flex-shrink-0 mr-2.5"><i class="fa-solid fa-tv text-sm text-amber-300"></i></span>
           <span>Public Queue TV Board</span>
           <i class="fa-solid fa-arrow-up-right-from-square ml-auto text-[10px] text-white/40"></i>
         </a>
@@ -162,14 +166,14 @@ $currentPage = basename($_SERVER['PHP_SELF']);
       <!-- Logout -->
       <div class="p-3 border-t border-white/10">
         <a href="../logout.php" class="flex items-center px-3 py-2.5 rounded-xl text-xs font-semibold text-rose-200 hover:bg-rose-500/20 hover:text-white transition">
-          <i class="fa-solid fa-arrow-right-from-bracket w-5 text-center mr-2 text-sm"></i>
+          <span class="w-5 h-5 inline-flex items-center justify-center flex-shrink-0 mr-2.5"><i class="fa-solid fa-arrow-right-from-bracket text-sm"></i></span>
           <span>Sign Out</span>
         </a>
       </div>
     </aside>
 
     <!-- Main Content Area -->
-    <main class="flex-1 overflow-y-auto bg-slate-50 min-h-screen flex flex-col">
+    <main class="flex-1 min-w-0 bg-slate-50 min-h-screen flex flex-col">
       <!-- Desktop Top bar -->
       <div class="hidden lg:flex items-center justify-between bg-white border-b border-slate-200 px-8 py-3.5 shadow-sm sticky top-0 z-30">
         <div>

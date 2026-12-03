@@ -8,11 +8,40 @@ $user = current_user();
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'cancel_ticket') {
     $ticketId = (int)($_POST['ticket_id'] ?? 0);
     if ($ticketId > 0) {
+        $tInfoStmt = $pdo->prepare("
+            SELECT q.ticket_number, o.office_name, s.service_name
+            FROM queue_tickets q
+            JOIN offices o ON q.office_id = o.id
+            JOIN services s ON q.service_id = s.id
+            WHERE q.id = ? AND q.student_id = ? AND q.status = 'Waiting'
+        ");
+        $tInfoStmt->execute([$ticketId, $user['id']]);
+        $tInfo = $tInfoStmt->fetch();
+
         $cancelStmt = $pdo->prepare("UPDATE queue_tickets SET status = 'Cancelled' WHERE id = ? AND student_id = ? AND status = 'Waiting'");
         $cancelStmt->execute([$ticketId, $user['id']]);
         if ($cancelStmt->rowCount() > 0) {
-            $notif = $pdo->prepare("INSERT INTO notifications (user_id, title, message, type) VALUES (?, ?, ?, 'queue')");
-            $notif->execute([$user['id'], 'Queue Ticket Cancelled', 'Your queue ticket was cancelled. You can generate another ticket whenever ready.']);
+            $tNum = $tInfo['ticket_number'] ?? ('#' . $ticketId);
+            notify_user_with_email(
+                $pdo,
+                $user['id'],
+                'Queue Ticket Cancelled: ' . $tNum,
+                'Your queue ticket ' . $tNum . ' was cancelled. You can generate another ticket whenever ready.',
+                'queue',
+                'notify_on_ticket_cancelled',
+                [
+                    'subject'   => '[CTU QueueEase] Queue Ticket Cancelled: ' . $tNum,
+                    'meta'      => [
+                        'Ticket Number' => $tNum,
+                        'Office'        => $tInfo['office_name'] ?? '',
+                        'Service'       => $tInfo['service_name'] ?? '',
+                        'Status'        => 'Cancelled',
+                    ],
+                    'badge'     => ['text' => $tNum, 'sublabel' => 'Ticket Cancelled', 'tone' => 'rose'],
+                    'cta_path'  => 'student/queue.php',
+                    'cta_label' => 'Get New Ticket',
+                ]
+            );
             set_flash('success', 'Your queue ticket has been cancelled successfully.');
         } else {
             set_flash('error', 'Unable to cancel ticket (it may already be serving or completed).');

@@ -31,13 +31,51 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         $success = $stmt->execute([$trackingCode, $user['id'], $officeId, $serviceId, $requestDetails]);
 
         if ($success) {
-            // Notification
-            $notif = $pdo->prepare("INSERT INTO notifications (user_id, title, message, type) VALUES (?, ?, ?, 'request')");
-            $notif->execute([
+            $metaStmt = $pdo->prepare("
+                SELECT o.office_name, s.service_name
+                FROM offices o
+                JOIN services s ON s.office_id = o.id
+                WHERE o.id = ? AND s.id = ?
+                LIMIT 1
+            ");
+            $metaStmt->execute([$officeId, $serviceId]);
+            $reqMeta = $metaStmt->fetch();
+            $officeName  = $reqMeta['office_name'] ?? 'Campus Office';
+            $serviceName = $reqMeta['service_name'] ?? 'Service Request';
+
+            // Notification + Email to student
+            notify_user_with_email(
+                $pdo,
                 $user['id'],
                 'Request Submitted: ' . $trackingCode,
-                'Your service request has been received. Our staff will review your application shortly.'
-            ]);
+                'Your service request has been received. Our staff will review your application shortly.',
+                'request',
+                'notify_on_request_submitted',
+                [
+                    'subject'   => '[CTU QueueEase] Service Request Received: ' . $trackingCode,
+                    'meta'      => [
+                        'Tracking Code' => $trackingCode,
+                        'Office'        => $officeName,
+                        'Service'       => $serviceName,
+                        'Status'        => 'Pending',
+                    ],
+                    'badge'     => ['text' => $trackingCode, 'sublabel' => 'Tracking Code', 'tone' => 'blue'],
+                    'cta_path'  => 'student/requests.php',
+                    'cta_label' => 'Track Service Request',
+                ]
+            );
+
+            // Email assigned office staff
+            notify_office_staff_new_request(
+                $pdo,
+                $officeId,
+                $trackingCode,
+                $user['full_name'],
+                $user['student_id_number'],
+                $serviceName,
+                $officeName,
+                $requestDetails
+            );
 
             set_flash('success', 'Service request ' . $trackingCode . ' submitted successfully!');
             redirect(base_url('student/requests.php'));

@@ -10,6 +10,7 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 
 require_once __DIR__ . '/database.php';
+require_once __DIR__ . '/mailer.php';
 
 function base_url($path = '') {
     $scriptName = $_SERVER['SCRIPT_NAME'] ?? '/';

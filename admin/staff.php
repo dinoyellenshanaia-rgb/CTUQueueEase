@@ -332,8 +332,14 @@ require_once __DIR__ . '/layout_header.php';
 
       <div>
         <label class="block text-xs font-bold text-slate-600 mb-1">Initial Password <span class="text-rose-500">*</span></label>
-        <input type="password" name="password" required minlength="6" placeholder="Min. 6 characters"
-          class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-ctu-blue outline-none">
+        <div class="relative">
+          <input type="password" name="password" required minlength="6" placeholder="Min. 6 characters"
+            class="w-full pl-3 pr-10 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-ctu-blue outline-none">
+          <button type="button" data-toggle-password aria-label="Show password" title="Show password" aria-pressed="false"
+            class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-ctu-blue focus:outline-none">
+            <i class="fa-solid fa-eye"></i>
+          </button>
+        </div>
       </div>
 
       <div class="pt-2 flex justify-end space-x-2">
@@ -409,8 +415,14 @@ require_once __DIR__ . '/layout_header.php';
 
       <div>
         <label class="block text-xs font-bold text-slate-600 mb-1">Reset Password <span class="text-slate-400 font-normal">(leave blank to keep current)</span></label>
-        <input type="password" name="new_password" minlength="6" placeholder="Min. 6 characters"
-          class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-ctu-blue outline-none">
+        <div class="relative">
+          <input type="password" name="new_password" minlength="6" placeholder="Min. 6 characters"
+            class="w-full pl-3 pr-10 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-ctu-blue outline-none">
+          <button type="button" data-toggle-password aria-label="Show password" title="Show password" aria-pressed="false"
+            class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-ctu-blue focus:outline-none">
+            <i class="fa-solid fa-eye"></i>
+          </button>
+        </div>
       </div>
 
       <div class="pt-2 flex justify-end space-x-2">

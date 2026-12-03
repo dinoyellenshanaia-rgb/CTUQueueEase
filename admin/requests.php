@@ -21,28 +21,59 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
 
         // Fetch request info for notification
         $infoStmt = $pdo->prepare("
-            SELECT r.tracking_code, r.student_id, s.service_name 
+            SELECT r.tracking_code, r.student_id, s.service_name, o.office_name
             FROM service_requests r
             JOIN services s ON r.service_id = s.id
+            JOIN offices o ON r.office_id = o.id
             WHERE r.id = ?
         ");
         $infoStmt->execute([$requestId]);
         $req = $infoStmt->fetch();
 
+        $emailRes = null;
         if ($req) {
             $msg = "Your request {$req['tracking_code']} ({$req['service_name']}) status was changed to: {$newStatus}.";
             if (!empty($remarks)) {
                 $msg .= " Remarks: {$remarks}";
             }
-            $notif = $pdo->prepare("INSERT INTO notifications (user_id, title, message, type) VALUES (?, ?, ?, 'request')");
-            $notif->execute([
+            $toneMap = [
+                'Approved'   => 'emerald',
+                'Rejected'   => 'rose',
+                'Processing' => 'blue',
+                'Pending'    => 'amber',
+            ];
+            $emailRes = notify_user_with_email(
+                $pdo,
                 $req['student_id'],
                 "Request Status Updated: {$newStatus}",
-                $msg
-            ]);
+                $msg,
+                'request',
+                'notify_on_request_updated',
+                [
+                    'subject'   => "[CTU QueueEase] Request {$req['tracking_code']} is now {$newStatus}",
+                    'meta'      => [
+                        'Tracking Code' => $req['tracking_code'],
+                        'Office'        => $req['office_name'],
+                        'Service'       => $req['service_name'],
+                        'New Status'    => $newStatus,
+                        'Staff Remarks' => $remarks ?: 'None',
+                    ],
+                    'badge'     => ['text' => $newStatus, 'sublabel' => $req['tracking_code'], 'tone' => $toneMap[$newStatus] ?? 'blue'],
+                    'cta_path'  => 'student/requests.php',
+                    'cta_label' => 'View Request Details',
+                ]
+            );
         }
 
-        set_flash('success', "Request {$req['tracking_code']} updated to '{$newStatus}' successfully.");
+        $flashMsg = "Request {$req['tracking_code']} updated to '{$newStatus}' successfully.";
+        if ($emailRes && $emailRes['status'] === 'sent') {
+            $flashMsg .= ' Email notification sent to student.';
+        } elseif ($emailRes && $emailRes['status'] === 'logged') {
+            $flashMsg .= ' In-app alert sent (external email is in Log-Only mode — configure SMTP in Email Notifications).';
+        } elseif ($emailRes && $emailRes['status'] === 'failed') {
+            $flashMsg .= ' In-app alert sent, but email delivery failed: ' . ($emailRes['error'] ?? 'Unknown error');
+        }
+        set_flash('success', $flashMsg);
         redirect(base_url('admin/requests.php'));
     } else {
         set_flash('error', 'Invalid update request.');

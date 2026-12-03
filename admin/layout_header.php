@@ -75,31 +75,31 @@ $currentPage = basename($_SERVER['PHP_SELF']);
     </div>
   </header>
 
-  <div class="flex-1 flex overflow-hidden">
+  <div class="flex-1 flex">
     <!-- Sidebar Navigation -->
-    <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 text-white transform -translate-x-full lg:translate-x-0 lg:static lg:inset-auto transition-transform duration-200 ease-in-out flex flex-col shadow-2xl">
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 text-white transform -translate-x-full lg:translate-x-0 lg:sticky lg:top-0 lg:h-screen transition-transform duration-200 ease-in-out flex flex-col shadow-2xl flex-shrink-0">
       
       <!-- Brand -->
       <div class="p-5 border-b border-white/10 flex items-center justify-between">
         <div class="flex items-center space-x-3">
           <?php if ($user['office_id'] == 1 || stripos($assignedOfficeName, 'Student Affairs') !== false): ?>
-            <div class="w-10 h-10 bg-white rounded-xl flex items-center justify-center p-1 shadow">
+            <div class="w-10 h-10 bg-white rounded-xl flex items-center justify-center p-1 shadow flex-shrink-0">
               <img src="<?= base_url('assets/images/sao_logo.png') ?>" alt="SAO Logo" class="max-h-full max-w-full object-contain">
             </div>
           <?php elseif ($user['office_id'] == 3 || stripos($assignedOfficeName, 'Clinic') !== false): ?>
-            <div class="w-10 h-10 bg-white rounded-xl flex items-center justify-center p-1 shadow">
+            <div class="w-10 h-10 bg-white rounded-xl flex items-center justify-center p-1 shadow flex-shrink-0">
               <img src="<?= base_url('assets/images/clinic_logo.png') ?>" alt="Clinic Logo" class="max-h-full max-w-full object-contain">
             </div>
           <?php elseif ($user['office_id'] == 6 || stripos($assignedOfficeName, 'Supreme Student Government') !== false || stripos($assignedOfficeName, 'SSG') !== false): ?>
-            <div class="w-10 h-10 bg-white rounded-xl flex items-center justify-center p-1 shadow">
+            <div class="w-10 h-10 bg-white rounded-xl flex items-center justify-center p-1 shadow flex-shrink-0">
               <img src="<?= base_url('assets/images/ssg_logo.png') ?>" alt="SSG Logo" class="max-h-full max-w-full object-contain">
             </div>
           <?php else: ?>
-            <div class="w-10 h-10 bg-white rounded-xl flex items-center justify-center p-0.5 shadow">
+            <div class="w-10 h-10 bg-white rounded-xl flex items-center justify-center p-0.5 shadow flex-shrink-0">
               <img src="<?= base_url('assets/images/ctu_logo.png') ?>" alt="CTU Seal" class="max-h-full max-w-full object-contain">
             </div>
           <?php endif; ?>
-          <div>
+          <div class="min-w-0">
             <h1 class="text-sm font-bold leading-tight">Admin &amp; Staff Desk</h1>
             <p class="text-[11px] text-amber-300 font-medium">CTU Daanbantayan</p>
           </div>
@@ -110,7 +110,7 @@ $currentPage = basename($_SERVER['PHP_SELF']);
       </div>
 
       <!-- Staff Profile -->
-      <div class="p-4 mx-3 my-3 bg-white/5 rounded-xl border border-white/10">
+      <div class="p-3.5 mx-3 my-3 bg-white/5 rounded-xl border border-white/10">
         <div class="flex items-center space-x-3">
           <?php if (!empty($user['profile_photo'])): ?>
             <img src="<?= base_url($user['profile_photo']) ?>" alt="Avatar" class="w-9 h-9 rounded-lg object-cover shadow border border-amber-400/50 bg-white flex-shrink-0">
@@ -119,60 +119,77 @@ $currentPage = basename($_SERVER['PHP_SELF']);
               <?= strtoupper(substr($user['full_name'], 0, 2)) ?>
             </div>
           <?php endif; ?>
-          <div class="overflow-hidden">
+          <div class="min-w-0 flex-1">
             <h2 class="text-xs font-bold truncate text-white"><?= htmlspecialchars($user['full_name']) ?></h2>
-            <p class="text-[10px] text-amber-300 font-semibold uppercase tracking-wider truncate"><?= htmlspecialchars($user['role']) ?> • <?= htmlspecialchars($assignedOfficeName) ?></p>
+            <div class="flex items-center space-x-1.5 mt-0.5">
+              <span class="px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300 text-[9px] font-bold uppercase tracking-wider flex-shrink-0"><?= htmlspecialchars($user['role']) ?></span>
+              <span class="text-[10px] text-slate-300 truncate" title="<?= htmlspecialchars($assignedOfficeName) ?>"><?= htmlspecialchars($assignedOfficeName) ?></span>
+            </div>
           </div>
         </div>
       </div>
 
       <!-- Links -->
-      <nav class="flex-1 px-3 space-y-1.5 overflow-y-auto">
+      <nav class="flex-1 px-3 pb-3 space-y-1 overflow-y-auto">
+        <div class="px-3 pt-1 pb-1">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-white/40">Desk Operations</span>
+        </div>
+
         <a href="dashboard.php" class="flex items-center px-3 py-2.5 rounded-xl text-xs font-semibold transition <?= $currentPage === 'dashboard.php' ? 'bg-amber-500 text-slate-950 font-bold shadow' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
-          <i class="fa-solid fa-gauge-high w-5 text-center mr-2 text-sm"></i>
+          <span class="w-5 h-5 inline-flex items-center justify-center flex-shrink-0 mr-2.5"><i class="fa-solid fa-gauge-high text-sm"></i></span>
           <span>Dashboard Overview</span>
         </a>
 
         <a href="queue_caller.php" class="flex items-center px-3 py-2.5 rounded-xl text-xs font-semibold transition <?= $currentPage === 'queue_caller.php' ? 'bg-amber-500 text-slate-950 font-bold shadow' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
-          <i class="fa-solid fa-bullhorn w-5 text-center mr-2 text-sm"></i>
+          <span class="w-5 h-5 inline-flex items-center justify-center flex-shrink-0 mr-2.5"><i class="fa-solid fa-bullhorn text-sm"></i></span>
           <span>Queue Calling Desk</span>
         </a>
 
         <a href="requests.php" class="flex items-center px-3 py-2.5 rounded-xl text-xs font-semibold transition <?= $currentPage === 'requests.php' ? 'bg-amber-500 text-slate-950 font-bold shadow' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
-          <i class="fa-solid fa-list-check w-5 text-center mr-2 text-sm"></i>
+          <span class="w-5 h-5 inline-flex items-center justify-center flex-shrink-0 mr-2.5"><i class="fa-solid fa-list-check text-sm"></i></span>
           <span>Service Requests Desk</span>
         </a>
 
         <a href="chat.php" class="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition <?= $currentPage === 'chat.php' ? 'bg-amber-500 text-slate-950 font-bold shadow' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
-          <div class="flex items-center">
-            <i class="fa-solid fa-comments w-5 text-center mr-2 text-sm"></i>
-            <span>Student Inquiries</span>
+          <div class="flex items-center min-w-0">
+            <span class="w-5 h-5 inline-flex items-center justify-center flex-shrink-0 mr-2.5"><i class="fa-solid fa-comments text-sm"></i></span>
+            <span class="truncate">Student Inquiries</span>
           </div>
           <span id="adminChatUnread" class="hidden px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-500 text-white">0</span>
         </a>
 
         <?php if ($user['role'] === 'admin'): ?>
+        <div class="pt-3 pb-1 border-t border-white/10 !mt-3">
+          <span class="px-3 text-[10px] font-bold uppercase tracking-wider text-white/40">Administration</span>
+        </div>
+
         <a href="services.php" class="flex items-center px-3 py-2.5 rounded-xl text-xs font-semibold transition <?= $currentPage === 'services.php' ? 'bg-amber-500 text-slate-950 font-bold shadow' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
-          <i class="fa-solid fa-building-columns w-5 text-center mr-2 text-sm"></i>
+          <span class="w-5 h-5 inline-flex items-center justify-center flex-shrink-0 mr-2.5"><i class="fa-solid fa-building-columns text-sm"></i></span>
           <span>Offices &amp; Services</span>
         </a>
+
         <a href="staff.php" class="flex items-center px-3 py-2.5 rounded-xl text-xs font-semibold transition <?= $currentPage === 'staff.php' ? 'bg-amber-500 text-slate-950 font-bold shadow' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
-          <i class="fa-solid fa-users-gear w-5 text-center mr-2 text-sm"></i>
+          <span class="w-5 h-5 inline-flex items-center justify-center flex-shrink-0 mr-2.5"><i class="fa-solid fa-users-gear text-sm"></i></span>
           <span>Staff Accounts</span>
+        </a>
+
+        <a href="email_settings.php" class="flex items-center px-3 py-2.5 rounded-xl text-xs font-semibold transition <?= $currentPage === 'email_settings.php' ? 'bg-amber-500 text-slate-950 font-bold shadow' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
+          <span class="w-5 h-5 inline-flex items-center justify-center flex-shrink-0 mr-2.5"><i class="fa-solid fa-envelope-open-text text-sm"></i></span>
+          <span>Email Notifications</span>
         </a>
         <?php endif; ?>
 
+        <div class="pt-3 pb-1 border-t border-white/10 !mt-3">
+          <span class="px-3 text-[10px] font-bold uppercase tracking-wider text-white/40">Account &amp; Display</span>
+        </div>
+
         <a href="profile.php" class="flex items-center px-3 py-2.5 rounded-xl text-xs font-semibold transition <?= $currentPage === 'profile.php' ? 'bg-amber-500 text-slate-950 font-bold shadow' : 'text-slate-300 hover:bg-white/10 hover:text-white' ?>">
-          <i class="fa-solid fa-user-tie w-5 text-center mr-2 text-sm"></i>
+          <span class="w-5 h-5 inline-flex items-center justify-center flex-shrink-0 mr-2.5"><i class="fa-solid fa-user-tie text-sm"></i></span>
           <span>My Profile</span>
         </a>
 
-        <div class="pt-3 pb-1 border-t border-white/10 my-2">
-          <span class="px-3 text-[10px] font-bold uppercase tracking-wider text-white/50">Lobby Display</span>
-        </div>
-
         <a href="../display.php" target="_blank" class="flex items-center px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-white/10 hover:text-white transition">
-          <i class="fa-solid fa-tv w-5 text-center mr-2 text-sm text-amber-400"></i>
+          <span class="w-5 h-5 inline-flex items-center justify-center flex-shrink-0 mr-2.5"><i class="fa-solid fa-tv text-sm text-amber-400"></i></span>
           <span>Public TV Screen</span>
           <i class="fa-solid fa-arrow-up-right-from-square ml-auto text-[10px] text-white/40"></i>
         </a>
@@ -181,14 +198,14 @@ $currentPage = basename($_SERVER['PHP_SELF']);
       <!-- Logout -->
       <div class="p-3 border-t border-white/10">
         <a href="../logout.php" class="flex items-center px-3 py-2.5 rounded-xl text-xs font-semibold text-rose-300 hover:bg-rose-500/20 hover:text-white transition">
-          <i class="fa-solid fa-arrow-right-from-bracket w-5 text-center mr-2 text-sm"></i>
+          <span class="w-5 h-5 inline-flex items-center justify-center flex-shrink-0 mr-2.5"><i class="fa-solid fa-arrow-right-from-bracket text-sm"></i></span>
           <span>Sign Out</span>
         </a>
       </div>
     </aside>
 
     <!-- Main Content -->
-    <main class="flex-1 overflow-y-auto bg-slate-100 min-h-screen flex flex-col">
+    <main class="flex-1 min-w-0 bg-slate-100 min-h-screen flex flex-col">
       <!-- Desktop Top bar -->
       <div class="hidden lg:flex items-center justify-between bg-white border-b border-slate-200 px-8 py-3.5 shadow-sm sticky top-0 z-30">
         <div>

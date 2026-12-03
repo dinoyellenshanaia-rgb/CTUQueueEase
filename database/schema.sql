@@ -6,6 +6,8 @@ CREATE DATABASE IF NOT EXISTS `ctu_queue_system` DEFAULT CHARACTER SET utf8mb4 C
 USE `ctu_queue_system`;
 
 -- Drop existing tables in reverse dependency order
+DROP TABLE IF EXISTS `email_logs`;
+DROP TABLE IF EXISTS `email_settings`;
 DROP TABLE IF EXISTS `chat_messages`;
 DROP TABLE IF EXISTS `notifications`;
 DROP TABLE IF EXISTS `service_requests`;
@@ -53,6 +55,7 @@ CREATE TABLE `users` (
   `year_level` VARCHAR(20) NULL,
   `contact_number` VARCHAR(20) NULL,
   `profile_photo` VARCHAR(255) NULL,
+  `email_notifications` TINYINT(1) NOT NULL DEFAULT 1,
   `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (`office_id`) REFERENCES `offices`(`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB;
@@ -121,6 +124,47 @@ CREATE TABLE `chat_messages` (
   INDEX `idx_chat_thread` (`student_id`, `office_id`, `created_at`)
 ) ENGINE=InnoDB;
 
+-- 8. Email Notification Settings Table
+CREATE TABLE `email_settings` (
+  `id` INT PRIMARY KEY DEFAULT 1,
+  `is_enabled` TINYINT(1) NOT NULL DEFAULT 1,
+  `transport_mode` ENUM('smtp', 'phpmail', 'log_only') NOT NULL DEFAULT 'log_only',
+  `smtp_host` VARCHAR(150) NULL DEFAULT 'smtp.gmail.com',
+  `smtp_port` INT NOT NULL DEFAULT 587,
+  `smtp_encryption` ENUM('tls', 'ssl', 'none') NOT NULL DEFAULT 'tls',
+  `smtp_username` VARCHAR(150) NULL,
+  `smtp_password` VARCHAR(255) NULL,
+  `from_email` VARCHAR(150) NOT NULL DEFAULT 'no-reply@ctu.edu.ph',
+  `from_name` VARCHAR(150) NOT NULL DEFAULT 'CTU QueueEase - Daanbantayan Campus',
+  `notify_on_welcome` TINYINT(1) NOT NULL DEFAULT 1,
+  `notify_on_ticket_issued` TINYINT(1) NOT NULL DEFAULT 1,
+  `notify_on_ticket_called` TINYINT(1) NOT NULL DEFAULT 1,
+  `notify_on_ticket_completed` TINYINT(1) NOT NULL DEFAULT 1,
+  `notify_on_ticket_cancelled` TINYINT(1) NOT NULL DEFAULT 1,
+  `notify_on_request_submitted` TINYINT(1) NOT NULL DEFAULT 1,
+  `notify_on_request_updated` TINYINT(1) NOT NULL DEFAULT 1,
+  `notify_staff_on_request` TINYINT(1) NOT NULL DEFAULT 1,
+  `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+INSERT INTO `email_settings` (`id`) VALUES (1);
+
+-- 9. Email Delivery Logs Table
+CREATE TABLE `email_logs` (
+  `id` INT AUTO_INCREMENT PRIMARY KEY,
+  `user_id` INT NULL,
+  `recipient_email` VARCHAR(150) NOT NULL,
+  `recipient_name` VARCHAR(150) NULL,
+  `subject` VARCHAR(200) NOT NULL,
+  `body_html` MEDIUMTEXT NOT NULL,
+  `event_type` VARCHAR(50) NOT NULL DEFAULT 'general',
+  `status` ENUM('sent', 'logged', 'failed', 'skipped') NOT NULL DEFAULT 'logged',
+  `error_message` TEXT NULL,
+  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE SET NULL,
+  INDEX `idx_email_logs_created` (`created_at`)
+) ENGINE=InnoDB;
+
 -- ========================================================
 -- SEED DATA: 6 SERVICES (SAO, REGISTRAR, CLINIC, MIS, CASHIER, SSG)
 -- ========================================================
@@ -171,38 +215,7 @@ INSERT INTO `services` (`id`, `office_id`, `service_name`, `service_code`, `desc
 (22, 6, 'Campus Event Registration & Activity Pass', 'SSG-EVT', 'Registration and ticketing for CTU intramurals, foundation week, and seminars', 'Validated Student ID', 5),
 (23, 6, 'Student Handbook & Lanyard Distribution', 'SSG-MER', 'Issuance of official CTU student handbooks and SSG ID lanyards', 'Official Receipt / Claim Stub', 5);
 
--- Insert Demo Users (Default password is 'password123' for all demo accounts)
--- Hashed using password_hash('password123', PASSWORD_BCRYPT)
+-- Initial Bootstrap Administrator Account
+-- Default password on fresh install is 'password123' (change immediately after first login via Admin -> My Profile)
 INSERT INTO `users` (`id`, `student_id_number`, `full_name`, `email`, `password`, `role`, `office_id`, `course`, `year_level`, `contact_number`) VALUES
-(1, 'ADMIN-001', 'Campus Administrator', 'admin@ctu.edu.ph', '$2y$10$VU2fzS8DQoZGudAoRvjADOOSlHCec35iLdVMIQ.YtpnXNtFwsJhIy', 'admin', NULL, NULL, NULL, '09123456789'),
-(2, 'STAFF-SAO', 'Liza Morales (SAO Staff)', 'sao@ctu.edu.ph', '$2y$10$VU2fzS8DQoZGudAoRvjADOOSlHCec35iLdVMIQ.YtpnXNtFwsJhIy', 'staff', 1, NULL, NULL, '09123456781'),
-(3, 'STAFF-REG', 'Maria Santos (Registrar Staff)', 'registrar@ctu.edu.ph', '$2y$10$VU2fzS8DQoZGudAoRvjADOOSlHCec35iLdVMIQ.YtpnXNtFwsJhIy', 'staff', 2, NULL, NULL, '09123456782'),
-(4, 'STAFF-CLN', 'Dr. Grace Tan (Clinic Staff)', 'clinic@ctu.edu.ph', '$2y$10$VU2fzS8DQoZGudAoRvjADOOSlHCec35iLdVMIQ.YtpnXNtFwsJhIy', 'staff', 3, NULL, NULL, '09123456783'),
-(5, 'STAFF-MIS', 'Engr. Kevin Reyes (MIS Staff)', 'mis@ctu.edu.ph', '$2y$10$VU2fzS8DQoZGudAoRvjADOOSlHCec35iLdVMIQ.YtpnXNtFwsJhIy', 'staff', 4, NULL, NULL, '09123456784'),
-(6, 'STAFF-CSH', 'Juan Dela Cruz (Cashier Staff)', 'cashier@ctu.edu.ph', '$2y$10$VU2fzS8DQoZGudAoRvjADOOSlHCec35iLdVMIQ.YtpnXNtFwsJhIy', 'staff', 5, NULL, NULL, '09123456785'),
-(7, 'STAFF-SSG', 'Mark Lester Yap (SSG Officer)', 'ssg@ctu.edu.ph', '$2y$10$VU2fzS8DQoZGudAoRvjADOOSlHCec35iLdVMIQ.YtpnXNtFwsJhIy', 'staff', 6, NULL, NULL, '09123456786'),
-(8, '2024-00101', 'Najib Dimaronsing', 'najib@student.ctu.edu.ph', '$2y$10$VU2fzS8DQoZGudAoRvjADOOSlHCec35iLdVMIQ.YtpnXNtFwsJhIy', 'student', NULL, 'BSIT', '3rd Year', '09281234567'),
-(9, '2024-00202', 'Arianne Mae Cortes', 'arianne@student.ctu.edu.ph', '$2y$10$VU2fzS8DQoZGudAoRvjADOOSlHCec35iLdVMIQ.YtpnXNtFwsJhIy', 'student', NULL, 'BSED', '2nd Year', '09289876543'),
-(10, '2024-00303', 'John Mark Tan', 'johnmark@student.ctu.edu.ph', '$2y$10$VU2fzS8DQoZGudAoRvjADOOSlHCec35iLdVMIQ.YtpnXNtFwsJhIy', 'student', NULL, 'BIT', '1st Year', '09171234567');
-
--- Insert Sample Queue Tickets for Today
-INSERT INTO `queue_tickets` (`id`, `ticket_number`, `student_id`, `office_id`, `service_id`, `queue_date`, `queue_order`, `status`, `called_at`, `completed_at`, `created_at`) VALUES
-(1, 'SAO-001', 8, 1, 1, CURDATE(), 1, 'Completed', NOW() - INTERVAL 45 MINUTE, NOW() - INTERVAL 40 MINUTE, NOW() - INTERVAL 50 MINUTE),
-(2, 'REG-001', 9, 2, 5, CURDATE(), 1, 'Now Serving', NOW() - INTERVAL 5 MINUTE, NULL, NOW() - INTERVAL 25 MINUTE),
-(3, 'REG-002', 8, 2, 6, CURDATE(), 2, 'Waiting', NULL, NULL, NOW() - INTERVAL 10 MINUTE),
-(4, 'CLN-001', 10, 3, 9, CURDATE(), 1, 'Now Serving', NOW() - INTERVAL 2 MINUTE, NULL, NOW() - INTERVAL 15 MINUTE),
-(5, 'MIS-001', 8, 4, 13, CURDATE(), 1, 'Waiting', NULL, NULL, NOW() - INTERVAL 8 MINUTE),
-(6, 'CSH-001', 9, 5, 17, CURDATE(), 1, 'Now Serving', NOW() - INTERVAL 3 MINUTE, NULL, NOW() - INTERVAL 12 MINUTE),
-(7, 'SSG-001', 10, 6, 20, CURDATE(), 1, 'Waiting', NULL, NULL, NOW() - INTERVAL 6 MINUTE);
-
--- Insert Sample Service Requests
-INSERT INTO `service_requests` (`id`, `tracking_code`, `student_id`, `office_id`, `service_id`, `request_details`, `status`, `admin_remarks`, `submitted_at`) VALUES
-(1, 'REQ-2026-001', 8, 2, 5, 'Requesting Official Transcript of Records for employment application.', 'Processing', 'Payment verified. Academic records currently being prepared by registrar.', NOW() - INTERVAL 2 DAY),
-(2, 'REQ-2026-002', 8, 1, 4, 'Certificate of Good Moral Character for scholarship renewal.', 'Approved', 'Certificate signed and sealed. You may claim this at SAO counter with your Student ID.', NOW() - INTERVAL 1 DAY),
-(3, 'REQ-2026-003', 9, 3, 9, 'Medical certificate request for internship practicum endorsement.', 'Pending', NULL, NOW() - INTERVAL 3 HOUR);
-
--- Insert Sample Notifications
-INSERT INTO `notifications` (`id`, `user_id`, `title`, `message`, `type`, `is_read`, `created_at`) VALUES
-(1, 8, 'Welcome to CTU Student Portal', 'Welcome to the CTU Daanbantayan Student Services & Queue System. You can now get digital tickets and track requests for SAO, Registrar, Clinic, MIS, Cashier, and SSG.', 'system', 1, NOW() - INTERVAL 3 DAY),
-(2, 8, 'Service Request Approved', 'Your request REQ-2026-002 (Good Moral Certificate) has been Approved! You may pick it up at the Student Affairs Office (SAO).', 'request', 0, NOW() - INTERVAL 1 DAY),
-(3, 8, 'Queue Number In Line', 'Your queue ticket REG-002 is currently #1 in the waiting line at the Registrar\'s Office.', 'queue', 0, NOW() - INTERVAL 5 MINUTE);
+(1, 'ADMIN-001', 'Campus Administrator', 'admin@ctu.edu.ph', '$2y$10$VU2fzS8DQoZGudAoRvjADOOSlHCec35iLdVMIQ.YtpnXNtFwsJhIy', 'admin', NULL, NULL, NULL, NULL);

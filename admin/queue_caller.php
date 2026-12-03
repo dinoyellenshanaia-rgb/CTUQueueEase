@@ -38,9 +38,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
 
     // Find the next waiting ticket
     $nextStmt = $pdo->prepare("
-        SELECT id, ticket_number, student_id FROM queue_tickets 
-        WHERE office_id = ? AND queue_date = CURDATE() AND status = 'Waiting' 
-        ORDER BY queue_order ASC LIMIT 1
+        SELECT q.id, q.ticket_number, q.student_id, s.service_name
+        FROM queue_tickets q
+        JOIN services s ON q.service_id = s.id
+        WHERE q.office_id = ? AND q.queue_date = CURDATE() AND q.status = 'Waiting' 
+        ORDER BY q.queue_order ASC LIMIT 1
     ");
     $nextStmt->execute([$activeOfficeId]);
     $nextTicket = $nextStmt->fetch();
@@ -53,16 +55,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         ");
         $updateStmt->execute([$nextTicket['id']]);
 
-        // Push notification to the student
-        $notifStmt = $pdo->prepare("
-            INSERT INTO notifications (user_id, title, message, type) 
-            VALUES (?, ?, ?, 'queue')
-        ");
-        $notifStmt->execute([
+        // Push notification + email to the student
+        notify_user_with_email(
+            $pdo,
             $nextTicket['student_id'],
             'NOW SERVING: ' . $nextTicket['ticket_number'],
-            'Your number ' . $nextTicket['ticket_number'] . ' is NOW BEING SERVED at ' . $office['office_name'] . ' (' . $office['location'] . '). Please proceed immediately to the counter!'
-        ]);
+            'Your number ' . $nextTicket['ticket_number'] . ' is NOW BEING SERVED at ' . $office['office_name'] . ' (' . $office['location'] . '). Please proceed immediately to the counter!',
+            'queue',
+            'notify_on_ticket_called',
+            [
+                'subject'   => '[CTU QueueEase] NOW SERVING: ' . $nextTicket['ticket_number'] . ' (' . $office['office_code'] . ')',
+                'meta'      => [
+                    'Ticket Number' => $nextTicket['ticket_number'],
+                    'Office'        => $office['office_name'],
+                    'Location'      => $office['location'],
+                    'Service'       => $nextTicket['service_name'] ?? '',
+                    'Status'        => 'Now Serving',
+                ],
+                'badge'     => ['text' => $nextTicket['ticket_number'], 'sublabel' => 'Now Serving at Counter', 'tone' => 'emerald'],
+                'cta_path'  => 'student/queue.php',
+                'cta_label' => 'View Queue Status',
+            ]
+        );
 
         set_flash('success', 'Called Ticket ' . $nextTicket['ticket_number'] . ' successfully!');
     } else {
@@ -79,18 +93,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         $pdo->prepare("UPDATE queue_tickets SET status = 'Completed', completed_at = NOW() WHERE office_id = ? AND queue_date = CURDATE() AND status = 'Now Serving'")
             ->execute([$activeOfficeId]);
 
-        $tStmt = $pdo->prepare("SELECT ticket_number, student_id FROM queue_tickets WHERE id = ?");
+        $tStmt = $pdo->prepare("
+            SELECT q.ticket_number, q.student_id, s.service_name
+            FROM queue_tickets q
+            JOIN services s ON q.service_id = s.id
+            WHERE q.id = ?
+        ");
         $tStmt->execute([$ticketId]);
         $target = $tStmt->fetch();
 
         if ($target) {
             $pdo->prepare("UPDATE queue_tickets SET status = 'Now Serving', called_at = NOW() WHERE id = ?")->execute([$ticketId]);
-            $pdo->prepare("INSERT INTO notifications (user_id, title, message, type) VALUES (?, ?, ?, 'queue')")
-                ->execute([
-                    $target['student_id'],
-                    'NOW SERVING: ' . $target['ticket_number'],
-                    'Your number ' . $target['ticket_number'] . ' is NOW BEING SERVED at ' . $office['office_name'] . '. Please proceed to the counter!'
-                ]);
+            notify_user_with_email(
+                $pdo,
+                $target['student_id'],
+                'NOW SERVING: ' . $target['ticket_number'],
+                'Your number ' . $target['ticket_number'] . ' is NOW BEING SERVED at ' . $office['office_name'] . ' (' . $office['location'] . '). Please proceed to the counter!',
+                'queue',
+                'notify_on_ticket_called',
+                [
+                    'subject'   => '[CTU QueueEase] NOW SERVING: ' . $target['ticket_number'] . ' (' . $office['office_code'] . ')',
+                    'meta'      => [
+                        'Ticket Number' => $target['ticket_number'],
+                        'Office'        => $office['office_name'],
+                        'Location'      => $office['location'],
+                        'Service'       => $target['service_name'] ?? '',
+                        'Status'        => 'Now Serving',
+                    ],
+                    'badge'     => ['text' => $target['ticket_number'], 'sublabel' => 'Now Serving at Counter', 'tone' => 'emerald'],
+                    'cta_path'  => 'student/queue.php',
+                    'cta_label' => 'View Queue Status',
+                ]
+            );
             set_flash('success', 'Now serving ' . $target['ticket_number'] . '!');
         }
     }
@@ -100,7 +134,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
 // Action 3: Mark Current Ticket as Completed
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'mark_completed') {
     $ticketId = (int)($_POST['ticket_id'] ?? 0);
-    $tStmt = $pdo->prepare("SELECT student_id, ticket_number FROM queue_tickets WHERE id = ?");
+    $tStmt = $pdo->prepare("
+        SELECT q.student_id, q.ticket_number, s.service_name
+        FROM queue_tickets q
+        JOIN services s ON q.service_id = s.id
+        WHERE q.id = ?
+    ");
     $tStmt->execute([$ticketId]);
     $tRow = $tStmt->fetch();
 
@@ -108,12 +147,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         ->execute([$ticketId, $activeOfficeId]);
 
     if ($tRow) {
-        $pdo->prepare("INSERT INTO notifications (user_id, title, message, type) VALUES (?, ?, ?, 'queue')")
-            ->execute([
-                $tRow['student_id'],
-                'Transaction Completed: ' . $tRow['ticket_number'],
-                'Your transaction for ticket ' . $tRow['ticket_number'] . ' has been completed at ' . $office['office_name'] . '. Thank you!'
-            ]);
+        notify_user_with_email(
+            $pdo,
+            $tRow['student_id'],
+            'Transaction Completed: ' . $tRow['ticket_number'],
+            'Your transaction for ticket ' . $tRow['ticket_number'] . ' has been completed at ' . $office['office_name'] . '. Thank you!',
+            'queue',
+            'notify_on_ticket_completed',
+            [
+                'subject'   => '[CTU QueueEase] Transaction Completed: ' . $tRow['ticket_number'],
+                'meta'      => [
+                    'Ticket Number' => $tRow['ticket_number'],
+                    'Office'        => $office['office_name'],
+                    'Service'       => $tRow['service_name'] ?? '',
+                    'Status'        => 'Completed',
+                ],
+                'badge'     => ['text' => $tRow['ticket_number'], 'sublabel' => 'Transaction Completed', 'tone' => 'blue'],
+                'cta_path'  => 'student/queue.php',
+                'cta_label' => 'View Queue History',
+            ]
+        );
     }
     set_flash('success', 'Ticket marked as Completed.');
     redirect(base_url('admin/queue_caller.php?office_id=' . $activeOfficeId));
@@ -122,7 +175,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
 // Action 4: Mark as Cancelled / No-Show
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'mark_cancelled') {
     $ticketId = (int)($_POST['ticket_id'] ?? 0);
-    $tStmt = $pdo->prepare("SELECT student_id, ticket_number FROM queue_tickets WHERE id = ?");
+    $tStmt = $pdo->prepare("
+        SELECT q.student_id, q.ticket_number, s.service_name
+        FROM queue_tickets q
+        JOIN services s ON q.service_id = s.id
+        WHERE q.id = ?
+    ");
     $tStmt->execute([$ticketId]);
     $tRow = $tStmt->fetch();
 
@@ -130,12 +188,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         ->execute([$ticketId, $activeOfficeId]);
 
     if ($tRow) {
-        $pdo->prepare("INSERT INTO notifications (user_id, title, message, type) VALUES (?, ?, ?, 'queue')")
-            ->execute([
-                $tRow['student_id'],
-                'Ticket Cancelled: ' . $tRow['ticket_number'],
-                'Your ticket was marked as cancelled/no-show at ' . $office['office_name'] . '.'
-            ]);
+        notify_user_with_email(
+            $pdo,
+            $tRow['student_id'],
+            'Ticket Cancelled: ' . $tRow['ticket_number'],
+            'Your ticket was marked as cancelled/no-show at ' . $office['office_name'] . '.',
+            'queue',
+            'notify_on_ticket_cancelled',
+            [
+                'subject'   => '[CTU QueueEase] Ticket Cancelled (No-Show): ' . $tRow['ticket_number'],
+                'meta'      => [
+                    'Ticket Number' => $tRow['ticket_number'],
+                    'Office'        => $office['office_name'],
+                    'Service'       => $tRow['service_name'] ?? '',
+                    'Status'        => 'Cancelled / No-Show',
+                ],
+                'badge'     => ['text' => $tRow['ticket_number'], 'sublabel' => 'Ticket Cancelled', 'tone' => 'rose'],
+                'cta_path'  => 'student/queue.php',
+                'cta_label' => 'Get New Ticket',
+            ]
+        );
     }
     set_flash('warning', 'Ticket marked as Cancelled (No-show).');
     redirect(base_url('admin/queue_caller.php?office_id=' . $activeOfficeId));

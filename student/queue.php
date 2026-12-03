@@ -26,13 +26,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         if ($existing) {
             set_flash('error', 'You already have an active ticket (' . htmlspecialchars($existing['ticket_number']) . ') in this office. Please wait for it to be completed or cancel it first.');
         } else {
-            // Fetch office info for ticket prefix
-            $offStmt = $pdo->prepare("SELECT counter_prefix, office_name FROM offices WHERE id = ?");
+            // Fetch office & service info for ticket prefix and email details
+            $offStmt = $pdo->prepare("SELECT counter_prefix, office_name, location FROM offices WHERE id = ?");
             $offStmt->execute([$officeId]);
             $office = $offStmt->fetch();
 
-            if (!$office) {
-                set_flash('error', 'Selected office does not exist.');
+            $servStmt = $pdo->prepare("SELECT service_name, estimated_minutes FROM services WHERE id = ? AND office_id = ?");
+            $servStmt->execute([$serviceId, $officeId]);
+            $service = $servStmt->fetch();
+
+            if (!$office || !$service) {
+                set_flash('error', 'Selected office or service does not exist.');
             } else {
                 // Determine next sequential order for this office today
                 $seqStmt = $pdo->prepare("
@@ -52,16 +56,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                 ");
                 $insertStmt->execute([$ticketNumber, $user['id'], $officeId, $serviceId, $nextOrder]);
 
-                // Also create a notification for the student
-                $notifStmt = $pdo->prepare("
-                    INSERT INTO notifications (user_id, title, message, type)
-                    VALUES (?, ?, ?, 'queue')
-                ");
-                $notifStmt->execute([
+                // Also create a notification + send email to the student
+                notify_user_with_email(
+                    $pdo,
                     $user['id'],
                     'Queue Ticket Issued: ' . $ticketNumber,
-                    'You have taken ticket ' . $ticketNumber . ' for ' . $office['office_name'] . '. We will notify you when your number is called.'
-                ]);
+                    'You have taken ticket ' . $ticketNumber . ' for ' . $office['office_name'] . '. We will notify you when your number is called.',
+                    'queue',
+                    'notify_on_ticket_issued',
+                    [
+                        'subject'   => '[CTU QueueEase] Queue Ticket Issued: ' . $ticketNumber,
+                        'meta'      => [
+                            'Ticket Number' => $ticketNumber,
+                            'Office'        => $office['office_name'],
+                            'Location'      => $office['location'] ?? '',
+                            'Service'       => $service['service_name'],
+                            'Date'          => date('F j, Y'),
+                        ],
+                        'badge'     => ['text' => $ticketNumber, 'sublabel' => 'Your Queue Ticket', 'tone' => 'blue'],
+                        'cta_path'  => 'student/queue.php',
+                        'cta_label' => 'Track Live Queue',
+                    ]
+                );
 
                 set_flash('success', 'Ticket ' . $ticketNumber . ' generated successfully! Monitor your status below.');
                 redirect(base_url('student/queue.php'));
@@ -73,14 +89,43 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
 // Handle Cancel Ticket
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'cancel_ticket') {
     $ticketId = (int)($_POST['ticket_id'] ?? 0);
+    $tInfoStmt = $pdo->prepare("
+        SELECT q.ticket_number, o.office_name, s.service_name
+        FROM queue_tickets q
+        JOIN offices o ON q.office_id = o.id
+        JOIN services s ON q.service_id = s.id
+        WHERE q.id = ? AND q.student_id = ? AND q.status = 'Waiting'
+    ");
+    $tInfoStmt->execute([$ticketId, $user['id']]);
+    $tInfo = $tInfoStmt->fetch();
+
     $cancelStmt = $pdo->prepare("
         UPDATE queue_tickets SET status = 'Cancelled' 
         WHERE id = ? AND student_id = ? AND status = 'Waiting'
     ");
     $cancelStmt->execute([$ticketId, $user['id']]);
     if ($cancelStmt->rowCount() > 0) {
-        $notif = $pdo->prepare("INSERT INTO notifications (user_id, title, message, type) VALUES (?, ?, ?, 'queue')");
-        $notif->execute([$user['id'], 'Queue Ticket Cancelled', 'Your queue ticket was cancelled. You can generate another ticket whenever ready.']);
+        $tNum = $tInfo['ticket_number'] ?? ('#' . $ticketId);
+        notify_user_with_email(
+            $pdo,
+            $user['id'],
+            'Queue Ticket Cancelled: ' . $tNum,
+            'Your queue ticket ' . $tNum . ' was cancelled. You can generate another ticket whenever ready.',
+            'queue',
+            'notify_on_ticket_cancelled',
+            [
+                'subject'   => '[CTU QueueEase] Queue Ticket Cancelled: ' . $tNum,
+                'meta'      => [
+                    'Ticket Number' => $tNum,
+                    'Office'        => $tInfo['office_name'] ?? '',
+                    'Service'       => $tInfo['service_name'] ?? '',
+                    'Status'        => 'Cancelled',
+                ],
+                'badge'     => ['text' => $tNum, 'sublabel' => 'Ticket Cancelled', 'tone' => 'rose'],
+                'cta_path'  => 'student/queue.php',
+                'cta_label' => 'Get New Ticket',
+            ]
+        );
         set_flash('success', 'Your queue ticket has been cancelled.');
     } else {
         set_flash('error', 'Unable to cancel ticket.');

@@ -22,6 +22,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (empty($student_id_number) || empty($full_name) || empty($email) || empty($password)) {
         $error = 'Please fill out all required fields.';
+    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $error = 'Please enter a valid email address.';
     } elseif ($password !== $confirm_password) {
         $error = 'Passwords do not match.';
     } elseif (strlen($password) < 6) {
@@ -33,7 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($check->fetch()) {
             $error = 'A student account with this ID Number or Email already exists.';
         } else {
-            $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
+            $hashedPassword = password_hash($password, PASSWORD_BCRYPT);
             $stmt = $pdo->prepare("
                 INSERT INTO users (student_id_number, full_name, email, password, role, course, year_level, contact_number)
                 VALUES (?, ?, ?, ?, 'student', ?, ?, ?)
@@ -42,13 +44,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             
             if ($success) {
                 $newUserId = $pdo->lastInsertId();
-                // Add initial welcome notification
-                $notif = $pdo->prepare("INSERT INTO notifications (user_id, title, message, type) VALUES (?, ?, ?, 'system')");
-                $notif->execute([
+                // Add initial welcome notification + email
+                notify_user_with_email(
+                    $pdo,
                     $newUserId,
                     'Welcome to CTU Student Portal',
-                    'Your account has been registered successfully. You can now get queue numbers and submit service requests.'
-                ]);
+                    'Your account has been registered successfully. You can now get queue numbers and submit service requests.',
+                    'system',
+                    'notify_on_welcome',
+                    [
+                        'subject'   => '[CTU QueueEase] Welcome to CTU Daanbantayan Student Portal',
+                        'meta'      => [
+                            'Student ID' => $student_id_number,
+                            'Full Name'  => $full_name,
+                            'Course'     => $course ?: 'N/A',
+                            'Year Level' => $year_level ?: 'N/A',
+                        ],
+                        'badge'     => ['text' => $student_id_number, 'sublabel' => 'Registered Student ID', 'tone' => 'blue'],
+                        'cta_path'  => 'login.php',
+                        'cta_label' => 'Sign In to Portal',
+                    ]
+                );
 
                 set_flash('success', 'Registration successful! You may now sign in.');
                 header('Location: ' . base_url('login.php'));
@@ -181,15 +197,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
               Password *
             </label>
-            <input type="password" name="password" required placeholder="Minimum 6 characters"
-              class="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-800 focus:bg-white focus:ring-2 focus:ring-ctu-blue outline-none transition">
+            <div class="relative">
+              <input type="password" name="password" required placeholder="Minimum 6 characters"
+                class="w-full pl-3.5 pr-10 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-800 focus:bg-white focus:ring-2 focus:ring-ctu-blue outline-none transition">
+              <button type="button" data-toggle-password aria-label="Show password" title="Show password" aria-pressed="false"
+                class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-ctu-blue focus:outline-none">
+                <i class="fa-solid fa-eye"></i>
+              </button>
+            </div>
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
               Confirm Password *
             </label>
-            <input type="password" name="confirm_password" required placeholder="Re-type password"
-              class="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-800 focus:bg-white focus:ring-2 focus:ring-ctu-blue outline-none transition">
+            <div class="relative">
+              <input type="password" name="confirm_password" required placeholder="Re-type password"
+                class="w-full pl-3.5 pr-10 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-800 focus:bg-white focus:ring-2 focus:ring-ctu-blue outline-none transition">
+              <button type="button" data-toggle-password aria-label="Show password" title="Show password" aria-pressed="false"
+                class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-ctu-blue focus:outline-none">
+                <i class="fa-solid fa-eye"></i>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -206,6 +234,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </div>
   </div>
 
+  <script src="<?= base_url('assets/js/password-toggle.js') ?>"></script>
 </body>
 </html>
 

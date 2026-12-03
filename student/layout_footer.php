@@ -282,6 +282,7 @@
     }
   </script>
   <?php endif; ?>
+  <script src="<?= base_url('assets/js/password-toggle.js') ?>"></script>
 </body>
 </html>
 
